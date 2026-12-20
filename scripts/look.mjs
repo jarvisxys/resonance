@@ -22,6 +22,7 @@ const MOBILE = { width: 390, height: 844 };
 const SHOTS = [
   { name: "world-desktop", path: "/", viewport: DESKTOP, world: true },
   { name: "world-mobile", path: "/", viewport: MOBILE, world: true },
+  { name: "world-pilot", path: "/", viewport: DESKTOP, world: true, drive: true },
   { name: "world-webgl2", path: "/?gl=webgl2", viewport: DESKTOP, world: true },
   { name: "world-reduced-motion", path: "/", viewport: DESKTOP, world: true, reducedMotion: true },
   { name: "lite-desktop", path: "/lite", viewport: DESKTOP, fullPage: true },
@@ -112,7 +113,14 @@ try {
         );
       } catch {}
       backend = await page.locator("[data-renderer]").getAttribute("data-renderer").catch(() => null);
-      await page.waitForTimeout(1500); // let a few frames land
+      await page.waitForTimeout(2500); // let textures build and a few frames land
+      if (shot.drive) {
+        // take control and fly forward for a moment
+        await page.keyboard.down("KeyW");
+        await page.waitForTimeout(2500);
+        await page.keyboard.up("KeyW");
+        await page.waitForTimeout(600);
+      }
     }
     await page.evaluate(() => document.fonts.ready);
 

@@ -35,6 +35,14 @@ Fail the iteration if any of these is false:
 - [ ] `consoleErrors` empty, apart from the known three.js "WebGPU is not available, running under WebGL2" warning.
 - [ ] `world-reduced-motion` renders the same scene without errors.
 
+**Performance** is not measured by `/look`: headless Chromium's frame clock is irregular (even
+`about:blank` runs ~48 fps), so its timings are meaningless. Use `npm run perf`, which opens a
+headed window, drives the Probe and reports fps / p50 / p95 per DPR and tier. Target: p50 ≤ 16.7 ms
+on the auto tier.
+
+The world shots include `world-pilot` (takes control, flies forward 2.5 s). In dev builds the Probe
+state is on `window.__probe` for scripted checks (position, heading, speed).
+
 ## 3. Token and avoid-list sweep (source)
 
 Use Grep over `src/`:

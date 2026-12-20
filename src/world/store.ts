@@ -1,0 +1,40 @@
+import { create } from "zustand";
+
+export type Mode = "intro" | "pilot";
+export type Tier = "low" | "medium" | "high";
+export type Backend = "starting" | "webgpu" | "webgl2" | "failed";
+
+type WorldState = {
+  mode: Mode;
+  tier: Tier;
+  backend: Backend;
+  setMode: (m: Mode) => void;
+  setTier: (t: Tier) => void;
+  setBackend: (b: Backend) => void;
+};
+
+/** `?tier=low|medium|high` pins a tier (for testing); auto-adjust is then off. */
+export const pinnedTier = (): Tier | null => {
+  if (typeof window === "undefined") return null;
+  const t = new URLSearchParams(window.location.search).get("tier");
+  return t === "low" || t === "medium" || t === "high" ? t : null;
+};
+
+const initialTier = (): Tier => {
+  if (typeof window === "undefined") return "medium";
+  const pinned = pinnedTier();
+  if (pinned) return pinned;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  return coarse ? "medium" : "high";
+};
+
+export const useWorld = create<WorldState>()((set) => ({
+  mode: "intro",
+  tier: initialTier(),
+  backend: "starting",
+  setMode: (mode) => set({ mode }),
+  setTier: (tier) => set({ tier }),
+  setBackend: (backend) => set({ backend }),
+}));
+
+export const TIERS: Tier[] = ["low", "medium", "high"];

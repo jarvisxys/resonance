@@ -1,16 +1,71 @@
 .canvas {
   position: absolute;
   inset: 0;
+  touch-action: none;
 }
 
-.backend {
+.backend,
+.prompt,
+.hint {
   position: absolute;
-  left: clamp(20px, 4vw, 48px);
-  bottom: clamp(20px, 4vw, 40px);
   margin: 0;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--c-haze-lilac);
+  pointer-events: none;
+}
+
+.backend {
+  left: clamp(20px, 4vw, 48px);
+  bottom: clamp(20px, 4vw, 40px);
+}
+
+.hint {
+  left: 50%;
+  bottom: clamp(56px, 9vh, 96px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Bottom left, above the renderer label: keeps the centre clear for the Probe. */
+.prompt {
+  left: clamp(20px, 4vw, 48px);
+  bottom: clamp(52px, 8vw, 76px);
+  white-space: nowrap;
+}
+
+.prompt {
+  font-size: 12px;
+  color: var(--c-ceramic);
+  padding: 10px 16px;
+  border: 1px solid rgb(238 234 227 / 0.35);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    border-color: rgb(255 90 31 / 0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    animation: none;
+  }
+}
+
+/* Show the hint that matches the device's main input. */
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+  .touch {
+    display: block;
+  }
 }

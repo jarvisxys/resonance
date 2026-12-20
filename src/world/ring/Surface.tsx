@@ -1,0 +1,111 @@
+"use client";
+
+import { use, useEffect, useMemo } from "react";
+import * as THREE from "three/webgpu";
+import { colors } from "@/styles/tokens";
+import { CIRCUMFERENCE, HALF_WIDTH, STREET, WINDOW_EDGE, toWorld, upAt } from "./geometry";
+import { MeshBuilder } from "./meshBuilder";
+import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./textures";
+
+const SEGMENTS = 900; // ~2.2 m per segment along the ring
+
+/** A band running all the way round the ring, between two (z, h) edges. */
+function band(
+  a: { z: number; h: number },
+  b: { z: number; h: number },
+  uvOf: (s: number, edge: 0 | 1) => [number, number],
+  normalOf: (s: number) => THREE.Vector3,
+) {
+  const mb = new MeshBuilder();
+  const step = CIRCUMFERENCE / SEGMENTS;
+  for (let i = 0; i < SEGMENTS; i++) {
+    const s0 = i * step;
+    const s1 = s0 + step;
+    const n = normalOf(s0 + step / 2);
+    const [ua0, va0] = uvOf(s0, 0);
+    const [ua1, va1] = uvOf(s1, 0);
+    const [ub1, vb1] = uvOf(s1, 1);
+    const [ub0, vb0] = uvOf(s0, 1);
+    mb.quad(toWorld(s0, a.z, a.h), toWorld(s1, a.z, a.h), toWorld(s1, b.z, b.h), toWorld(s0, b.z, b.h), n, [
+      ua0, va0, ua1, va1, ub1, vb1, ub0, vb0,
+    ]);
+  }
+  return mb.build();
+}
+
+const across = new THREE.Vector3(0, 0, 1);
+
+export function Surface() {
+  const tex = use(loadCityTextures());
+
+  const geos = useMemo(() => {
+    // Floor: viewed from above (toward the axis), so the quad runs +s then -z... wound to face up.
+    const floor = band(
+      { z: HALF_WIDTH, h: 0 },
+      { z: WINDOW_EDGE, h: 0 },
+      (s, e) => [s / FLOOR_TILE, (e ? WINDOW_EDGE : HALF_WIDTH) / FLOOR_TILE],
+      (s) => upAt(s),
+    );
+    const strip = (z: number, w: number) =>
+      band({ z: z + w / 2, h: 0.03 }, { z: z - w / 2, h: 0.03 }, () => [0, 0], (s) => upAt(s));
+    const streetEdges = [strip(STREET, 0.22), strip(-STREET, 0.22)];
+    const windowRail = [strip(WINDOW_EDGE + 0.4, 0.3), railLine(WINDOW_EDGE + 0.1, 1.15)];
+    // Habitat wall on the +z side, facing the street (-z).
+    // Edge order top -> bottom so the winding faces -z (u = +s, v = down).
+    const wall = band(
+      { z: HALF_WIDTH, h: 120 },
+      { z: HALF_WIDTH, h: 0 },
+      (s, e) => [s / FACADE_TILE_W, (e ? 0 : 120) / FACADE_TILE_H],
+      () => across.clone().negate(),
+    );
+    return { floor, streetEdges, windowRail, wall };
+  }, []);
+
+  const mats = useMemo(
+    () => ({
+      floor: new THREE.MeshStandardMaterial({
+        map: tex.floor.map,
+        emissiveMap: tex.floor.emissive,
+        emissive: new THREE.Color(1, 1, 1),
+        emissiveIntensity: 1.4,
+        roughness: 0.32,
+        metalness: 0.4,
+      }),
+      cyanLine: new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colors.ionCyan).multiplyScalar(2.4),
+        side: THREE.DoubleSide,
+      }),
+      wall: new THREE.MeshLambertMaterial({
+        map: tex.facades[1].map,
+        emissiveMap: tex.facades[1].emissive,
+        emissive: new THREE.Color(1, 1, 1),
+        emissiveIntensity: 1.6,
+      }),
+    }),
+    [tex],
+  );
+
+  useEffect(
+    () => () => {
+      geos.floor.dispose();
+      geos.wall.dispose();
+      [...geos.streetEdges, ...geos.windowRail].forEach((g) => g.dispose());
+    },
+    [geos],
+  );
+
+  return (
+    <group>
+      <mesh geometry={geos.floor} material={mats.floor} />
+      <mesh geometry={geos.wall} material={mats.wall} />
+      {[...geos.streetEdges, ...geos.windowRail].map((g, i) => (
+        <mesh key={i} geometry={g} material={mats.cyanLine} />
+      ))}
+    </group>
+  );
+}
+
+/** A thin vertical-ish light line at height h along the window edge. */
+function railLine(z: number, h: number) {
+  return band({ z, h: h - 0.06 }, { z, h: h + 0.06 }, () => [0, 0], () => across.clone());
+}

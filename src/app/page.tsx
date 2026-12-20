@@ -21,7 +21,7 @@ export default function Home() {
       </header>
 
       <p className={styles.status} aria-hidden="true">
-        PHASE 0 / placeholder world
+        PHASE 1 / ring prototype
       </p>
     </main>
   );

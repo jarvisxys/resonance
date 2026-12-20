@@ -15,6 +15,14 @@ export const colors = {
   garden: "#5F8F63",
   /** Fog, shadow tint, distance */
   hazeLilac: "#B9B4D6",
+
+  // Added in phase 1 for the night city (the PDF palette is a starting point).
+  /** Space beyond the window, night sky */
+  deepSpace: "#07080C",
+  /** Warm window light, hazard signage, Assembly District sodium lamps */
+  sodiumAmber: "#FFB547",
+  /** Secondary sign light for music motifs; never for UI or interaction */
+  pulseMagenta: "#FF4FA3",
 } as const;
 
 export type ColorToken = keyof typeof colors;

@@ -15,6 +15,21 @@
   max-width: min(560px, calc(100vw - 40px));
   padding-left: 16px;
   border-left: 1px solid rgb(185 180 214 / 0.45); /* haze lilac */
+  /* keeps the name legible over bright signage without a panel */
+  text-shadow:
+    0 0 18px rgb(7 8 12 / 0.9),
+    0 0 4px rgb(7 8 12 / 0.8);
+  pointer-events: auto;
+}
+
+/* Soft graphite shade behind the name block, so passing signs never swallow it. */
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: -80px -140px -80px -60px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(7 8 12 / 0.6), rgb(7 8 12 / 0));
+  pointer-events: none;
 }
 
 .kicker,
