@@ -1,0 +1,44 @@
+/* Colour custom properties (--c-*) are injected on <html> from src/styles/tokens.ts.
+   Fonts (--font-display / --font-ui / --font-mono) come from next/font in layout.tsx. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  color: var(--c-graphite);
+  background: var(--c-ceramic);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-signal-orange);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

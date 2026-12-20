@@ -1,0 +1,16 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.backend {
+  position: absolute;
+  left: clamp(20px, 4vw, 48px);
+  bottom: clamp(20px, 4vw, 40px);
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-haze-lilac);
+}
