@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/geometry";
 import { nearbyBuildings } from "./ring/layout";
+import { travelView } from "./districts/travel";
 import { probe } from "./probe/physics";
 import { input, view } from "./input";
 import { useLoad } from "./load";
@@ -25,6 +26,8 @@ const HEAD = 0.34; // face height above the Probe's origin
 const PITCH = { min: -0.62, max: 1.2, rest: 0.2 };
 const DIST = { min: 2.2, max: 14, rest: 4.4 };
 const END = { dist: 6.2, pitch: 0.2 }; // where the arrival settles
+/** During a Take-me-to flight the camera pulls back and up, and swings in behind. */
+const TRAVEL = { dist: 9, pitch: 0.32, follow: 3 };
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -68,6 +71,11 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     handoff: 1,
   });
 
+  // Dev-only handles for the review scripts: aim the camera, widen its limits.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __cam: cam.current, __camLimits: { DIST, PITCH } });
+  }, []);
+
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
     const { pos, look, far, up, from } = tmp;
@@ -83,6 +91,17 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     }
 
     const headH = probe.h + HEAD;
+
+    // dev-only review shot: `window.__shot = { from: [s, z, h], to: [s, z, h] }`
+    const shot = process.env.NODE_ENV !== "production" ? (window as { __shot?: { from: number[]; to: number[] } }).__shot : undefined;
+    if (shot) {
+      toWorld(shot.from[0], shot.from[1], shot.from[2], pos);
+      toWorld(shot.to[0], shot.to[1], shot.to[2], look);
+      camera.position.copy(pos);
+      camera.up.copy(upAt(shot.from[0], up));
+      camera.lookAt(look);
+      return;
+    }
 
     if (mode === "intro") {
       if (useLoad.getState().done) c.t = reducedMotion ? ARRIVAL_S : c.t + dt;
@@ -134,6 +153,8 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       c.pitch += (PITCH.rest - c.pitch) * (1 - Math.exp(-0.5 * dt));
     }
 
+    if (travelView.k > 0) c.yaw += wrapAngle(probe.yaw - c.yaw) * (1 - Math.exp(-TRAVEL.follow * dt));
+
     const kr = 1 - Math.exp(-14 * dt);
     c.yawS += wrapAngle(c.yaw - c.yawS) * kr;
     c.pitchS += (c.pitch - c.pitchS) * kr;
@@ -141,10 +162,12 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     view.yaw = c.yawS;
 
     // ---- pull in when a building is in the way ----
-    const horizFull = c.distS * Math.cos(c.pitchS);
+    const dist = c.distS + travelView.k * TRAVEL.dist;
+    const pitch = c.pitchS + travelView.k * TRAVEL.pitch;
+    const horizFull = dist * Math.cos(pitch);
     const offS = -Math.cos(c.yawS) * horizFull;
     const offZ = -Math.sin(c.yawS) * horizFull;
-    const offH = c.distS * Math.sin(c.pitchS);
+    const offH = dist * Math.sin(pitch);
     let free = 1;
     const STEPS = 16;
     for (let i = 1; i <= STEPS; i++) {
@@ -154,9 +177,9 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
         break;
       }
     }
-    const wantCol = c.distS * Math.max(free, 0.1);
+    const wantCol = dist * Math.max(free, 0.1);
     c.distCol += (wantCol - c.distCol) * (1 - Math.exp(-(wantCol < c.distCol ? 30 : 4) * dt));
-    const f = c.distCol / c.distS;
+    const f = c.distCol / dist;
 
     const camS = wrapS(probe.s + offS * f);
     toWorld(camS, probe.z + offZ * f, Math.max(0.3, headH + offH * f), pos);

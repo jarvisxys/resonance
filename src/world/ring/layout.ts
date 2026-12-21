@@ -1,4 +1,6 @@
 import { districts } from "@/content";
+import { LANDMARKS } from "../districts/landmarks";
+import { footprint } from "../districts/parts";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, deltaS, wrapS } from "./geometry";
 import { rng } from "./rng";
 
@@ -12,12 +14,16 @@ export const districtAt = (s: number) => Math.round(wrapS(s) / DISTRICT_LEN) % d
 /** Facade skins: 0 ceramic panels, 1 dark glass tower, 2 industrial strips. */
 export type FacadeStyle = 0 | 1 | 2;
 
-export type Building = {
+/** A solid footprint: what the Probe and the camera collide with. */
+export type Box = {
   s: number; // centre along the ring
   z: number; // centre across
   ls: number; // length along s
   lz: number; // depth along z
   h: number; // height
+};
+
+export type Building = Box & {
   style: FacadeStyle;
   /** Texture offset in window cells, so neighbours don't share a pattern. */
   u0: number;
@@ -64,16 +70,32 @@ const ROWS: Row[] = [
 export type Layout = {
   buildings: Building[];
   signs: Sign[];
+  /** Grounded landmark parts (districts/landmarks.ts), solid but drawn elsewhere. */
+  colliders: Box[];
   /** Footprints bucketed by s for collision lookups. */
-  grid: Map<number, Building[]>;
+  grid: Map<number, Box[]>;
 };
 
 export const GRID = 24;
 const bucket = (s: number) => Math.floor(wrapS(s) / GRID);
 
+/** Half-length of each district's open plaza, where the front rows step back. */
+export const PLAZA = 26;
+
 function inPlaza(s: number) {
   for (let i = 0; i < districts.length; i++) {
-    if (Math.abs(deltaS(s, districtCenter(i))) < 26) return true;
+    if (Math.abs(deltaS(s, districtCenter(i))) < PLAZA) return true;
+  }
+  return false;
+}
+
+/** Does a building footprint overlap any landmark's keep-clear zone? */
+function inLandmark(s: number, ls: number, zMin: number, zMax: number) {
+  for (let i = 0; i < LANDMARKS.length; i++) {
+    for (const c of LANDMARKS[i].clear ?? []) {
+      const ds = deltaS(districtCenter(i), s);
+      if (ds + ls / 2 > c.ds[0] && ds - ls / 2 < c.ds[1] && zMax > c.z[0] && zMin < c.z[1]) return true;
+    }
   }
   return false;
 }
@@ -108,6 +130,7 @@ export function buildLayout(seed = 1729): Layout {
       const lz = row.zMax - row.zMin - inset;
       const toStreet = row.zMin > 0 ? row.zMin : row.zMax; // the face nearer the street
       const z = row.zMin > 0 ? row.zMin + lz / 2 : row.zMax - lz / 2;
+      if (inLandmark(cs, ls, z - lz / 2, z + lz / 2)) continue;
       const h = r.range(row.hMin, row.hMax);
       const style = r.pick(row.styles);
       buildings.push({ s: cs, z, ls, lz, h, style, u0: r.int(0, 31), v0: r.int(0, 20) });
@@ -180,18 +203,32 @@ export function buildLayout(seed = 1729): Layout {
     }
   });
 
-  const grid = new Map<number, Building[]>();
-  for (const b of buildings) {
+  const colliders: Box[] = [];
+  LANDMARKS.forEach((lm, i) => {
+    for (const p of lm.parts) {
+      const f = footprint(p);
+      if (f) colliders.push({ s: wrapS(districtCenter(i) + f.ds), z: f.z, ls: f.ls, lz: f.lz, h: f.h });
+    }
+  });
+
+  const grid = new Map<number, Box[]>();
+  for (const b of [...buildings, ...colliders]) {
     const first = bucket(b.s - b.ls / 2);
     const last = bucket(b.s + b.ls / 2);
-    const buckets = new Set([first, last]);
+    // every bucket it spans (long landmark parts cross more than two)
+    const n = Math.ceil(CIRCUMFERENCE / GRID);
+    const buckets = new Set<number>();
+    for (let k = first; ; k = (k + 1) % n) {
+      buckets.add(k);
+      if (k === last || buckets.size > n) break;
+    }
     for (const k of buckets) {
       if (!grid.has(k)) grid.set(k, []);
       grid.get(k)!.push(b);
     }
   }
 
-  return { buildings, signs, grid };
+  return { buildings, signs, colliders, grid };
 }
 
 let cached: Layout | null = null;

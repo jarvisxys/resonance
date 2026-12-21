@@ -7,6 +7,7 @@ import { colors } from "@/styles/tokens";
 import { BotModel } from "../bot/BotModel";
 import { pushEvent } from "../bot/drive";
 import { writeDrive } from "../bot/wheel";
+import { stepTravel } from "../districts/travel";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { view } from "../input";
 import { useLoad } from "../load";
@@ -38,7 +39,9 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
   );
 
   useFrame((_, dt) => {
-    if (mode === "pilot") {
+    if (stepTravel(dt)) {
+      // a Take-me-to trip is flying the Probe
+    } else if (mode === "pilot") {
       stepProbe(dt);
     } else {
       // waiting: balance in place; once the arrival settles, turn round to face the visitor

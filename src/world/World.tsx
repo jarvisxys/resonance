@@ -6,11 +6,13 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { colors } from "@/styles/tokens";
 import { CameraDirector } from "./CameraDirector";
+import { Districts } from "./districts/Districts";
 import { Effects } from "./Effects";
 import { attachInput } from "./input";
 import { markLoad, useLoad } from "./load";
 import { LoaderStage } from "./loader/LoaderStage";
 import { Probe } from "./probe/Probe";
+import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
 import { Surface } from "./ring/Surface";
@@ -126,6 +128,7 @@ export default function World() {
         <Suspense fallback={null}>
           <Surface />
           <City />
+          <Districts reducedMotion={reducedMotion} />
           <Probe reducedMotion={reducedMotion} />
           <ReadySignal />
         </Suspense>
@@ -147,6 +150,7 @@ export default function World() {
             </p>
           </>
         ))}
+      {loaded && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

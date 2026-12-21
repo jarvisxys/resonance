@@ -89,9 +89,10 @@
   }
 }
 
+/* top right: the bottom right belongs to the ring map HUD */
 .status {
   position: absolute;
   right: clamp(20px, 4vw, 48px);
-  bottom: clamp(20px, 4vw, 40px);
+  top: clamp(20px, 4vw, 48px);
   z-index: 2;
 }

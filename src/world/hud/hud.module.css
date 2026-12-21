@@ -1,0 +1,321 @@
+/* Thin-line HUD, bottom right (concept PDF: thin lines, mono labels, one orange accent). */
+
+.hud {
+  --line: rgb(238 234 227 / 0.32);
+  --dim: rgb(185 180 214 / 0.8);
+  position: absolute;
+  right: clamp(16px, 3vw, 40px);
+  bottom: clamp(16px, 3vw, 36px);
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-ceramic);
+  text-shadow: 0 0 10px rgb(7 8 12 / 0.9);
+  animation: arrive 1.2s ease-out 1.5s both;
+}
+
+/* soft graphite shade behind the HUD, so a bright road display never swallows it */
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: -60px -60px -60px -90px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(7 8 12 / 0.62), rgb(7 8 12 / 0));
+  pointer-events: none;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: rgb(7 8 12 / 0.45);
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+  border-color: var(--c-signal-orange);
+  color: var(--c-signal-orange);
+}
+
+.button:focus-visible,
+.pick:focus-visible,
+.menu button:focus-visible {
+  outline: 1px solid var(--c-signal-orange);
+  outline-offset: 2px;
+}
+
+.online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  padding: 0 2px;
+}
+
+.online i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-ion-cyan);
+  box-shadow: 0 0 6px var(--c-ion-cyan);
+}
+
+/* ---- Take me to ---- */
+
+.menuWrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  min-width: 290px;
+  background: rgb(10 11 15 / 0.88);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+
+.menu button {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 14px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: var(--c-ceramic);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.menu button:hover {
+  color: var(--c-signal-orange);
+}
+
+.menu button[aria-current] .num::after {
+  content: "•";
+  margin-left: 4px;
+  color: var(--c-signal-orange);
+}
+
+.num {
+  color: var(--dim);
+}
+
+.menuName {
+  font-family: var(--font-ui), sans-serif;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.menuHolds {
+  color: var(--dim);
+  font-size: 10px;
+}
+
+/* ---- the map ---- */
+
+.map {
+  position: relative;
+  width: 168px;
+  height: 168px;
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ringLine {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.ringBand {
+  fill: none;
+  stroke: rgb(255 90 31 / 0.18);
+  stroke-width: 8;
+}
+
+.tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.spoke {
+  stroke: rgb(238 234 227 / 0.18);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--c-ceramic);
+  font-family: var(--font-mono), monospace;
+  font-size: 9px;
+  text-anchor: middle;
+  letter-spacing: 0.05em;
+}
+
+.dot {
+  fill: var(--c-ion-cyan);
+}
+
+.dotCore {
+  fill: var(--c-signal-orange);
+}
+
+.here {
+  fill: none;
+  stroke: var(--c-ceramic);
+  stroke-width: 1;
+}
+
+.target {
+  fill: none;
+  stroke: var(--c-signal-orange);
+  stroke-width: 1.2;
+  animation: ping 0.9s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes ping {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+.probe {
+  fill: var(--c-signal-orange);
+}
+
+/* invisible hit areas over each district dot */
+.pick {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.tip {
+  position: absolute;
+  right: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 4px 8px;
+  font-size: 10px;
+  color: var(--c-ceramic);
+  background: rgb(10 11 15 / 0.85);
+  border: 1px solid var(--line);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.pick:hover .tip,
+.pick:focus-visible .tip {
+  opacity: 1;
+}
+
+/* ---- where you are ---- */
+
+.where {
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.whereLabel {
+  color: var(--dim);
+  font-size: 10px;
+}
+
+.whereName {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+
+.whereHolds {
+  color: var(--c-ion-cyan);
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .map {
+    width: 120px;
+    height: 120px;
+  }
+  .whereName {
+    font-size: 15px;
+  }
+  .online {
+    display: none;
+  }
+  /* the "press to pilot" prompt owns the bottom edge until the visitor takes control */
+  :global([data-mode="intro"]) .where {
+    display: none;
+  }
+  :global([data-mode="intro"]) .hud {
+    bottom: 96px;
+  }
+  .menu {
+    min-width: 250px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud,
+  .target {
+    animation: none;
+  }
+}
