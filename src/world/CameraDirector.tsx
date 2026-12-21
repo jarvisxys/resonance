@@ -1,77 +1,180 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
-import { tangentAt, toWorld, upAt } from "./ring/geometry";
+import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/geometry";
+import { nearbyBuildings } from "./ring/layout";
 import { probe } from "./probe/physics";
+import { input, view } from "./input";
+import { useLoad } from "./load";
 import { useWorld } from "./store";
 
-// Intro: a slow establishing shot down the boulevard, looking up the curve so the
-// city climbs into the sky and the far side hangs overhead. Pilot: chase camera.
+// Arrival: the shot opens on the Probe's face as it powers on, then swings around
+// it and pulls back and up until the city curving into the sky fills the frame,
+// ending behind the Probe, ready to pilot.
+// Pilot: an orbit camera around the Probe. Drag to look (all the way up at the far
+// side of the ring), wheel to zoom; it drifts back behind the Probe while moving and
+// pulls in when a building gets between them.
 
-const ACROSS = new THREE.Vector3(0, 0, 1);
-const INTRO_SECONDS = 28;
+const ARRIVAL_S = 8;
 const BASE_FOV = 62;
 const HFOV = THREE.MathUtils.degToRad(BASE_FOV);
+const HEAD = 0.34; // face height above the Probe's origin
+
+const PITCH = { min: -0.62, max: 1.2, rest: 0.2 };
+const DIST = { min: 2.2, max: 14, rest: 4.4 };
+const END = { dist: 6.2, pitch: 0.2 }; // where the arrival settles
+
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const smooth = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function blocked(s: number, z: number, h: number) {
+  if (z > HALF_WIDTH - 0.6 || z < WINDOW_EDGE - 0.5) return true;
+  for (const b of nearbyBuildings(s)) {
+    if (h > b.h + 0.3) continue;
+    if (Math.abs(deltaS(b.s, s)) < b.ls / 2 + 0.35 && Math.abs(z - b.z) < b.lz / 2 + 0.35) return true;
+  }
+  return false;
+}
 
 export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
-  const camera = useThree((s) => s.camera);
   const mode = useWorld((s) => s.mode);
 
   const tmp = useMemo(
     () => ({
-      want: new THREE.Vector3(),
+      pos: new THREE.Vector3(),
       look: new THREE.Vector3(),
-      smoothLook: new THREE.Vector3(),
+      far: new THREE.Vector3(),
       up: new THREE.Vector3(),
-      f: new THREE.Vector3(),
+      from: new THREE.Vector3(),
     }),
     [],
   );
-  const clock = useRef({ started: false, introT: 0 });
+  const cam = useRef({
+    t: 0,
+    yaw: 0,
+    pitch: PITCH.rest,
+    dist: DIST.rest,
+    yawS: 0,
+    pitchS: PITCH.rest,
+    distS: DIST.rest,
+    distCol: DIST.rest,
+    handoff: 1,
+  });
 
-  useFrame((state, dt) => {
-    const { want, look, smoothLook, up, f } = tmp;
-    const c = clock.current;
-    let rate: number;
+  useFrame((state, rawDt) => {
+    const dt = Math.min(rawDt, 1 / 20);
+    const { pos, look, far, up, from } = tmp;
+    const c = cam.current;
+    const camera = state.camera as THREE.PerspectiveCamera;
 
     // Keep roughly a 60° horizontal view on portrait phones (capped at 80° vertical).
-    const cam = state.camera as THREE.PerspectiveCamera;
     const aspect = state.size.width / state.size.height;
     const vfov = aspect >= 1 ? BASE_FOV : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / aspect)));
-    if (Math.abs(cam.fov - vfov) > 0.01) {
-      cam.fov = vfov;
-      cam.updateProjectionMatrix();
+    if (Math.abs(camera.fov - vfov) > 0.01) {
+      camera.fov = vfov;
+      camera.updateProjectionMatrix();
     }
+
+    const headH = probe.h + HEAD;
 
     if (mode === "intro") {
-      c.introT = reducedMotion ? 0 : Math.min(c.introT + dt / INTRO_SECONDS, 1);
-      const e = 1 - Math.pow(1 - c.introT, 2);
-      const s = -30 + e * 16;
-      toWorld(s, -2.5 + e * 2, 2.6 + e * 0.8, want);
-      toWorld(s + 150, 2, 30, look);
-      upAt(s, up);
-      rate = 3;
-    } else {
-      upAt(probe.s, up);
-      f.copy(tangentAt(probe.s, f)).multiplyScalar(Math.cos(probe.heading)).addScaledVector(ACROSS, Math.sin(probe.heading));
-      toWorld(probe.s, probe.z, probe.h, look);
-      want.copy(look).addScaledVector(f, -6.5).addScaledVector(up, 2.3);
-      look.addScaledVector(f, 9).addScaledVector(up, 1.6);
-      rate = 4.5;
+      if (useLoad.getState().done) c.t = reducedMotion ? ARRIVAL_S : c.t + dt;
+      const a = clamp(c.t / ARRIVAL_S, 0, 1);
+      const e = ease(a);
+      // after arriving, a slow breathing drift keeps the frame alive
+      const drift = reducedMotion ? 0 : Math.sin(Math.max(0, c.t - ARRIVAL_S) * 0.25) * 0.05 * smooth(0.95, 1, a);
+      // the camera's path is fixed to the arrival heading (0), so the Probe is free to
+      // turn round and face the visitor at the end
+      const yaw = Math.PI * (1 - e) + drift;
+      const dist = 1.75 + (END.dist - 1.75) * ease(smooth(0.08, 1, a));
+      const pitch = 0.03 + (END.pitch - 0.03) * e;
+      const horiz = dist * Math.cos(pitch);
+      const s = wrapS(probe.s - Math.cos(yaw) * horiz);
+      toWorld(s, probe.z - Math.sin(yaw) * horiz, headH + dist * Math.sin(pitch), pos);
+      toWorld(probe.s, probe.z, headH, look);
+      toWorld(probe.s + 60, probe.z, 5.6, far);
+      look.lerp(far, smooth(0.3, 0.95, a));
+      view.arrival = a;
+
+      camera.position.copy(pos);
+      camera.up.copy(upAt(s, up));
+      camera.lookAt(look);
+
+      // hand-over state for the pilot camera
+      c.yaw = c.yawS = yaw;
+      c.pitch = PITCH.rest;
+      c.pitchS = pitch;
+      c.dist = DIST.rest;
+      c.distS = c.distCol = dist;
+      c.handoff = 0;
+      from.copy(look);
+      view.yaw = yaw;
+      return;
     }
 
-    if (!c.started) {
-      camera.position.copy(want);
-      smoothLook.copy(look);
-      c.started = true;
+    // ---- pilot: input ----
+    c.yaw += input.lookDX * 0.0045 + input.camTurn * 2.2 * dt;
+    c.pitch = clamp(c.pitch + input.lookDY * 0.0035, PITCH.min, PITCH.max);
+    c.dist = clamp(c.dist * Math.exp(input.zoom * 0.0012), DIST.min, DIST.max);
+    input.lookDX = input.lookDY = input.zoom = 0;
+
+    // drift back behind the Probe while it moves, unless the visitor is steering the camera
+    const idleLook = (performance.now() - input.lastLook) / 1000;
+    if (idleLook > 1.5 && probe.speed > 2) {
+      const diff = wrapAngle(probe.yaw - c.yaw);
+      const k = 1 - Math.exp(-1.2 * dt * Math.min(1, probe.speed / 11));
+      if (Math.abs(diff) < 2) c.yaw += diff * k;
+      c.pitch += (PITCH.rest - c.pitch) * (1 - Math.exp(-0.5 * dt));
     }
-    const k = 1 - Math.exp(-rate * dt);
-    camera.position.lerp(want, k);
-    smoothLook.lerp(look, k);
-    camera.up.lerp(up, k).normalize();
-    camera.lookAt(smoothLook);
+
+    const kr = 1 - Math.exp(-14 * dt);
+    c.yawS += wrapAngle(c.yaw - c.yawS) * kr;
+    c.pitchS += (c.pitch - c.pitchS) * kr;
+    c.distS += (c.dist - c.distS) * (1 - Math.exp(-6 * dt));
+    view.yaw = c.yawS;
+
+    // ---- pull in when a building is in the way ----
+    const horizFull = c.distS * Math.cos(c.pitchS);
+    const offS = -Math.cos(c.yawS) * horizFull;
+    const offZ = -Math.sin(c.yawS) * horizFull;
+    const offH = c.distS * Math.sin(c.pitchS);
+    let free = 1;
+    const STEPS = 16;
+    for (let i = 1; i <= STEPS; i++) {
+      const t = i / STEPS;
+      if (blocked(wrapS(probe.s + offS * t), probe.z + offZ * t, Math.max(0.3, headH + offH * t))) {
+        free = (i - 1) / STEPS;
+        break;
+      }
+    }
+    const wantCol = c.distS * Math.max(free, 0.1);
+    c.distCol += (wantCol - c.distCol) * (1 - Math.exp(-(wantCol < c.distCol ? 30 : 4) * dt));
+    const f = c.distCol / c.distS;
+
+    const camS = wrapS(probe.s + offS * f);
+    toWorld(camS, probe.z + offZ * f, Math.max(0.3, headH + offH * f), pos);
+
+    // looking up (negative pitch) lifts the aim far up the curve, toward the far side
+    const lift = Math.max(0, -c.pitchS) * 30;
+    const aheadS = Math.cos(c.yawS) * 1.6;
+    const aheadZ = Math.sin(c.yawS) * 1.6;
+    toWorld(probe.s + aheadS, probe.z + aheadZ, headH + 0.45 + lift, look);
+
+    if (c.handoff < 1) {
+      c.handoff = Math.min(1, c.handoff + dt / 1.3);
+      look.lerpVectors(from, look, ease(c.handoff));
+    }
+
+    camera.position.copy(pos);
+    camera.up.copy(upAt(camS, up));
+    camera.lookAt(look);
   }, -1);
 
   return null;

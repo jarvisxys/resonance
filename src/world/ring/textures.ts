@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { districts } from "@/content";
 import { colors } from "@/styles/tokens";
+import { markLoad } from "../load";
 import { ATLAS_CELLS, DISTRICT_CELLS } from "./layout";
 import { rng, type Rng } from "./rng";
 
@@ -486,11 +487,13 @@ export function loadCityTextures() {
       document.fonts.load('800 64px "Syne"'),
       document.fonts.load('500 24px "JetBrains Mono"'),
     ]).catch(() => {});
-    return {
+    const textures = {
       facades: [drawFacade(0, 11), drawFacade(1, 23), drawFacade(2, 37)],
       signs: drawSignAtlas(),
       floor: drawFloor(),
     };
+    markLoad("textures");
+    return textures;
   })();
   return pending;
 }

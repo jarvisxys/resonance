@@ -21,8 +21,12 @@ export const colors = {
   deepSpace: "#07080C",
   /** Warm window light, hazard signage, Assembly District sodium lamps */
   sodiumAmber: "#FFB547",
-  /** Secondary sign light for music motifs; never for UI or interaction */
+  /** Secondary sign light for music motifs, the Probe's glow; never for UI or interaction */
   pulseMagenta: "#FF4FA3",
+
+  // Added in phase 2 for the Probe (signature character).
+  /** The Probe's blush, bow and soft accents */
+  petalPink: "#FFA9CF",
 } as const;
 
 export type ColorToken = keyof typeof colors;

@@ -1,0 +1,139 @@
+/* Above the world canvas, below the site HUD (z-index 2): the name stays readable throughout. */
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The dark the scene is revealed from (and dips back into at the handover). */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: #020203;
+}
+
+/* A soft lens vignette over the scene: corners fall off into the dark. */
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 52%, rgb(0 0 0 / 0.62) 100%);
+}
+
+.track {
+  position: relative;
+  display: block;
+  width: 140px;
+  height: 1px;
+  background: rgb(185 180 214 / 0.16);
+  overflow: hidden;
+}
+
+.track i {
+  position: absolute;
+  inset: 0;
+  background: var(--c-ceramic);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* ---- before the 3D arrives: a counter in the dark ---- */
+.boot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transition: opacity 0.5s ease;
+}
+
+.bootPct {
+  font-size: 22px;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  color: var(--c-ceramic);
+  font-variant-numeric: tabular-nums;
+}
+
+.bootLabel {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  color: rgb(185 180 214 / 0.6);
+}
+
+.hud:not([data-stage="boot"]):not([data-stage="failed"]) .boot {
+  opacity: 0;
+}
+
+/* ---- during the scene: a quiet readout at the bottom ---- */
+.readout {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(22px, 5vh, 44px);
+  transform: translate(-50%, 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transition:
+    opacity 0.8s ease 0.3s,
+    transform 0.8s ease 0.3s;
+}
+
+.hud[data-stage="scene"] .readout,
+.hud[data-stage="outro"] .readout {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.caption {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  color: rgb(238 234 227 / 0.78);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+}
+
+.hud[data-stage="outro"] .caption {
+  color: var(--c-ion-cyan);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pct {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgb(185 180 214 / 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.skip {
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgb(185 180 214 / 0.45);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.hud[data-stage="outro"] .skip {
+  opacity: 1;
+  transition-delay: 0.8s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot,
+  .readout,
+  .skip {
+    transition: none;
+  }
+}

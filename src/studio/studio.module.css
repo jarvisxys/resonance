@@ -1,0 +1,120 @@
+.studio {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--c-deep-space);
+  color: var(--c-ceramic);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.title {
+  position: absolute;
+  top: clamp(20px, 4vw, 44px);
+  left: clamp(20px, 4vw, 44px);
+  padding-left: 16px;
+  border-left: 1px solid rgb(185 180 214 / 0.45);
+  pointer-events: none;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-haze-lilac);
+}
+
+.name {
+  margin: 10px 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.note {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.panel {
+  position: absolute;
+  top: clamp(20px, 4vw, 44px);
+  right: clamp(20px, 4vw, 44px);
+  bottom: clamp(20px, 4vw, 44px);
+  width: min(300px, 34vw);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px;
+  background: rgb(7 8 12 / 0.62);
+  border: 1px solid rgb(185 180 214 / 0.18);
+  backdrop-filter: blur(8px);
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--c-haze-lilac);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips button {
+  padding: 6px 10px;
+  font: inherit;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--c-ceramic);
+  background: transparent;
+  border: 1px solid rgb(238 234 227 / 0.22);
+  cursor: pointer;
+}
+
+.chips button:hover {
+  border-color: rgb(238 234 227 / 0.6);
+}
+
+.chips button[aria-pressed="true"] {
+  color: var(--c-deep-space);
+  background: var(--c-ceramic);
+  border-color: var(--c-ceramic);
+}
+
+@media (max-width: 700px) {
+  .panel {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 38vh;
+  }
+  .note {
+    display: none;
+  }
+}

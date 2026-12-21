@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "asset": "Probe (the bot) and the four loader scene sets, modelled in Blender for this site",
+    "author": "Aditya Singh",
+    "source": "Own work",
+    "url": "",
+    "licence": "Own",
+    "files": [
+      "models/probe.glb",
+      "models/loader-assembly.glb",
+      "models/loader-pod.glb",
+      "models/loader-synth.glb",
+      "models/loader-torch.glb"
+    ]
+  }
+]

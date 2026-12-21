@@ -2,6 +2,11 @@
   position: absolute;
   inset: 0;
   touch-action: none;
+  cursor: grab;
+}
+
+.canvas[data-dragging] {
+  cursor: grabbing;
 }
 
 .backend,
