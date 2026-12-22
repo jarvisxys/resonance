@@ -6,11 +6,15 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { withMeshopt } from "../gltf";
 import { colors } from "@/styles/tokens";
+import { signatureBot } from "@/content";
 import { ASSEMBLY, CABLE_AT, partOffset } from "./assembly";
 import { PatchCable } from "./cable";
 import { takeCues, takeEvents, type BotDrive, type Expression, type ScreenCue, type ScreenProgram } from "./drive";
 import { FaceScreen } from "./face";
+import type { Ghost } from "./ghost";
 import { AXLE_DROP } from "./wheel";
+
+const GREETING = `HI, I'M ${signatureBot.name.toUpperCase()}!`;
 
 // The Probe: RESONANCE's signature character, a little piece of audio gear that
 // balances on one wheel. The body is a speaker cabinet with a woofer for a heart, the
@@ -178,6 +182,7 @@ export function BotModel({
   env,
   envIntensity = 0.9,
   shadows = false,
+  ghost,
 }: {
   drive: { current: BotDrive };
   reducedMotion?: boolean;
@@ -190,6 +195,8 @@ export function BotModel({
   envIntensity?: number;
   /** cast and receive real shadows (the loader scenes) */
   shadows?: boolean;
+  /** see-through lattice when the camera gets close (the city Probe) */
+  ghost?: Ghost;
 }) {
   const gltf = useLoader(GLTFLoader, PROBE_URL, withMeshopt);
   const outerRef = useRef<THREE.Group>(null);
@@ -206,13 +213,14 @@ export function BotModel({
     scene.updateMatrixWorld(true);
     const envTex = env ?? cityEnv();
     const get = (n: string) => scene.getObjectByName(n) ?? null;
+    const wrap = <T extends THREE.Material>(m: T) => (ghost ? ghost.wrap(m) : m);
 
     // per-instance materials: reflections on the shell, our own emissive controls
     const emissive: Record<string, THREE.MeshStandardMaterial[]> = {};
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      const mat = wrap((m.material as THREE.MeshStandardMaterial).clone());
       if (mat.emissiveIntensity > 0.01 && mat.emissive.getHex() !== 0) {
         (emissive[o.name] ??= []).push(mat);
       } else {
@@ -226,9 +234,9 @@ export function BotModel({
     const emit = (name: string) => emissive[name]?.[0] ?? null;
 
     const screen = get("face_screen") as THREE.Mesh | null;
-    if (screen) screen.material = new THREE.MeshBasicMaterial({ map: face.texture, color: new THREE.Color().setScalar(1.5) });
+    if (screen) screen.material = wrap(new THREE.MeshBasicMaterial({ map: face.texture, color: new THREE.Color().setScalar(1.5) }));
     const vuMesh = get("vu_screen") as THREE.Mesh | null;
-    if (vuMesh) vuMesh.material = new THREE.MeshBasicMaterial({ map: vu.texture, color: new THREE.Color().setScalar(1.6) });
+    if (vuMesh) vuMesh.material = wrap(new THREE.MeshBasicMaterial({ map: vu.texture, color: new THREE.Color().setScalar(1.6) }));
 
     // the patch cable is simulated (cable.ts); hide the static one from the model
     const staticCable = get("Probe__satin_pink") as THREE.Mesh | null;
@@ -285,7 +293,7 @@ export function BotModel({
         tail: emit("wheel_fork__led_pink"),
       },
     };
-  }, [gltf, face, vu, env, envIntensity, shadows]);
+  }, [gltf, face, vu, env, envIntensity, shadows, ghost]);
 
   // a held prop rides on the hand node
   useEffect(() => attachHeld(held, held?.hand === 0 ? rig.handL?.o : rig.handR?.o), [held, rig]);
@@ -455,7 +463,7 @@ export function BotModel({
     }
     if (b.greetT > 0) {
       b.greetT -= dt;
-      if (b.greetT <= 0) face.show({ program: "ticker", text: "HI, I'M PROBE!" });
+      if (b.greetT <= 0) face.show({ program: "ticker", text: GREETING });
     }
     const drowsy = expr === "sleep" || expr === "sleepy" || expr === "off";
     // dozing off or moving drops the idle programs (a scene's own cues still play)

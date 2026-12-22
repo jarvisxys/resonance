@@ -12,6 +12,8 @@ import { attachInput } from "./input";
 import { markLoad, useLoad } from "./load";
 import { LoaderStage } from "./loader/LoaderStage";
 import { Probe } from "./probe/Probe";
+import { HeroChoice } from "./hero/HeroChoice";
+import { TourPanel } from "./hero/TourPanel";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
@@ -139,7 +141,9 @@ export default function World() {
 
       {loaded &&
         (mode === "intro" ? (
-          <p className={styles.prompt}>Press any key, click or tap to pilot</p>
+          <HeroChoice reducedMotion={reducedMotion} />
+        ) : mode === "tour" ? (
+          <TourPanel reducedMotion={reducedMotion} />
         ) : (
           <>
             <p className={`${styles.hint} ${styles.keys}`} aria-hidden="true">

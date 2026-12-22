@@ -1,5 +1,6 @@
 export * from "./types";
 export { profile } from "./profile";
+export { signatureBot } from "./probe";
 export { districts } from "./districts";
 export { research } from "./research";
 export { projects } from "./projects";

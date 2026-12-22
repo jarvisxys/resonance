@@ -38,21 +38,25 @@ const columnRings = (ds: number, z: number, r0: number, r1: number, height: numb
 const dockingHub: Landmark = {
   accent: colors.ionCyan,
   parts: [
-    // hologram stage: the 40 m name hologram stands here (hero, idea #15)
+    // hologram stage: the hero name hologram stands here (hero/HeroHologram.tsx)
     cyl([0, 20, 0], 10, 0.7, "ceramic", { seg: 64 }),
     cyl([0, 20, 0], 7.5, 1.4, "dark", { seg: 64 }),
     torus([0, 20, 0.7], 10.02, 0.07, "glow"),
     torus([0, 20, 1.4], 7.55, 0.06, "glow"),
     cyl([0, 20, 1.4], 2.2, 0.2, "glow", { power: 0.8 }),
-    cyl([0, 20, 1.6], 7, 40, "holo", { open: true, power: 0.35, seg: 64 }),
     ...range(6, (i) => box([Math.cos((i / 6) * TAU) * 8.8, 20 + Math.sin((i / 6) * TAU) * 8.8, 0.7], 0.6, 0.6, 1.1, "dark", { solid: false })),
     // docking lift: the column ships ride up to the axis
-    cyl([0, 46, 0], 7, 6, "ceramic"),
+    cyl([0, 46, 0], 7, 6, "dark"),
     cyl([0, 46, 0], 4, 170, "dark", { rTop: 2.6, seg: 24 }),
     ...columnRings(0, 46, 4, 2.6, 170, [20, 50, 80, 110, 140]),
     sphere([0, 46, 171.5], 1.6, "glow", { power: 1.5 }),
   ],
-  clear: [{ ds: [-14, 14], z: [22, 58] }],
+  // behind the stage for the lift; across the street so the hero camera has room
+  // (and the window onto space opens up behind the visitor)
+  clear: [
+    { ds: [-14, 14], z: [22, 58] },
+    { ds: [-22, 22], z: [-44, -22] },
+  ],
 };
 
 // ---------------------------------------------------------------- 1 Origin Quarters: about

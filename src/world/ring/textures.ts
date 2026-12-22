@@ -65,7 +65,7 @@ function toTexture(c: HTMLCanvasElement, repeat: boolean) {
  * The ring's own script: each glyph joins nodes on a 3 x 4 grid; glyphs in a word
  * hang from a shared header line.
  */
-function drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, seed: number) {
+export function drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, seed: number) {
   const r = rng(seed * 7919 + 13);
   const gx = (i: number) => x + (i / 2) * size * 0.7;
   const gy = (j: number) => y + (j / 3) * size;
@@ -93,7 +93,7 @@ function drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, size: nu
   ctx.stroke();
 }
 
-function drawWord(
+export function drawWord(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

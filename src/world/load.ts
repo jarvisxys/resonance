@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { signatureBot } from "@/content";
 
 // Real load progress, reported by the pieces as they finish, plus the loader's stage
 // machine. Nothing here imports three, so the HUD can paint before the 3D chunk arrives.
@@ -24,12 +25,13 @@ const STEPS: { step: LoadStep; at: number }[] = [
   { step: "frames", at: 1 },
 ];
 
-/** What the Probe is up to, under the counter. */
+/** What the signature bot is up to, under the counter. */
+const BOT = signatureBot.name;
 export const SCENE_CAPTION: Record<LoaderScene, { work: string; done: string }> = {
-  assemble: { work: "Probe is putting itself together", done: "All parts accounted for" },
-  synth: { work: "Probe is warming up the synth", done: "In tune" },
-  pod: { work: "Probe is charging", done: "Fully charged" },
-  torch: { work: "Probe is looking for the lights", done: "Found the breaker" },
+  assemble: { work: `${BOT} is putting herself together`, done: "All parts accounted for" },
+  synth: { work: `${BOT} is warming up the synth`, done: "In tune" },
+  pod: { work: `${BOT} is charging`, done: "Fully charged" },
+  torch: { work: `${BOT} is looking for the lights`, done: "Found the breaker" },
 };
 
 type LoadState = {

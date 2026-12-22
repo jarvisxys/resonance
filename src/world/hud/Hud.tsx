@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { districts } from "@/content";
+import { leaveTour } from "../districts/tour";
 import { takeMeTo } from "../districts/travel";
 import { useDistrict } from "../districts/tracker";
-import { useWorld } from "../store";
 import { RingMap } from "./RingMap";
 import styles from "./hud.module.css";
 
@@ -32,14 +32,13 @@ export function Hud({ reducedMotion }: { reducedMotion: boolean }) {
   const index = useDistrict((s) => s.index);
   const inside = useDistrict((s) => s.inside);
   const travelling = useDistrict((s) => s.travelling);
-  const setMode = useWorld((s) => s.setMode);
   const { muted, online, setMuted } = useHud();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
   const go = (i: number) => {
     setOpen(false);
-    if (useWorld.getState().mode === "intro") setMode("pilot");
+    leaveTour(); // a Take-me-to always hands Lyra to the visitor (off the train, out of the intro)
     takeMeTo(i, reducedMotion);
   };
 

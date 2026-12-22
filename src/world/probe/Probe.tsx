@@ -6,8 +6,10 @@ import * as THREE from "three/webgpu";
 import { colors } from "@/styles/tokens";
 import { BotModel } from "../bot/BotModel";
 import { pushEvent } from "../bot/drive";
+import { Ghost } from "../bot/ghost";
 import { writeDrive } from "../bot/wheel";
 import { stepTravel } from "../districts/travel";
+import { HERO } from "../hero/hero";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { view } from "../input";
 import { useLoad } from "../load";
@@ -17,8 +19,25 @@ import { probe, probeDrive, stepProbe } from "./physics";
 // Places the Probe on the ring and feeds its body and face from the wheel physics.
 
 const ACROSS = new THREE.Vector3(0, 0, 1);
+const CENTRE = 0.38; // Lyra's middle above her origin, where the camera measures to
+
+/**
+ * When Lyra turns see-through (bot/ghost.ts). She ghosts when the camera is right on
+ * top of her, and from a little further out when the camera looks up past her (she
+ * would fill the frame, as in a low shot looking up at the towers).
+ */
+const GHOST_AT = {
+  near: [3.2, 1.5] as const, // camera distance (m): starts fading, gone (mesh only at ~2.4)
+  lookUp: { dist: [5, 2.6] as const, pitch: [0.12, 0.42] as const, aim: [0.55, 0.22] as const },
+  rate: 7, // how fast it follows (1/s)
+};
 const driveRef = { current: probeDrive };
 const IDLE_INPUT = { moveX: 0, moveY: 0, boost: false, hop: false, camYaw: 0 };
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
   const root = useRef<THREE.Group>(null);
@@ -33,22 +52,33 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
     if (mode === "pilot") pushEvent(probeDrive, "greet");
   }, [mode]);
 
+  const ghost = useMemo(() => new Ghost(), []);
   const tmp = useMemo(
-    () => ({ pos: new THREE.Vector3(), f: new THREE.Vector3(), u: new THREE.Vector3(), r: new THREE.Vector3(), m: new THREE.Matrix4() }),
+    () => ({
+      pos: new THREE.Vector3(),
+      f: new THREE.Vector3(),
+      u: new THREE.Vector3(),
+      r: new THREE.Vector3(),
+      m: new THREE.Matrix4(),
+      fwd: new THREE.Vector3(),
+      to: new THREE.Vector3(),
+    }),
     [],
   );
+  const ghostFx = useRef({ ghost, amount: 0 });
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     if (stepTravel(dt)) {
       // a Take-me-to trip is flying the Probe
     } else if (mode === "pilot") {
       stepProbe(dt);
     } else {
       // waiting: balance in place; once the arrival settles, turn round to face the visitor
-      const face = view.arrival > 0.82;
+      const face = mode === "intro" && view.arrival > 0.82;
       probe.step(dt, IDLE_INPUT);
       if (face) {
-        const diff = Math.atan2(Math.sin(Math.PI - probe.yaw), Math.cos(Math.PI - probe.yaw));
+        const faceYaw = HERO.endYaw + Math.PI; // toward the camera
+        const diff = Math.atan2(Math.sin(faceYaw - probe.yaw), Math.cos(faceYaw - probe.yaw));
         probe.yawRate += (diff * 6 - probe.yawRate * 3.2) * Math.min(dt, 0.05);
       }
     }
@@ -64,12 +94,35 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
     if (root.current) {
       root.current.position.copy(pos);
       root.current.quaternion.setFromRotationMatrix(m);
+      root.current.updateMatrixWorld();
     }
+
+    // ghost when the camera would be blocked by her (only while the visitor drives)
+    const gx = ghostFx.current;
+    let target = 0;
+    if (mode === "pilot" && !reducedMotion) {
+      const { fwd, to } = tmp;
+      const cam = state.camera;
+      to.copy(pos).addScaledVector(u, CENTRE).sub(cam.position);
+      const d = to.length();
+      cam.getWorldDirection(fwd);
+      const lookUp = smooth(GHOST_AT.lookUp.pitch[0], GHOST_AT.lookUp.pitch[1], fwd.dot(u));
+      const aim = smooth(GHOST_AT.lookUp.aim[0], GHOST_AT.lookUp.aim[1], Math.acos(Math.min(1, fwd.dot(to) / Math.max(d, 1e-3))));
+      target = Math.max(smooth(GHOST_AT.near[0], GHOST_AT.near[1], d), lookUp * aim * smooth(GHOST_AT.lookUp.dist[0], GHOST_AT.lookUp.dist[1], d));
+    } else if (mode === "pilot") {
+      // reduced motion: no animated dissolve, just a quiet see-through when very close
+      const d = tmp.to.copy(pos).addScaledVector(u, CENTRE).distanceTo(state.camera.position);
+      target = d < GHOST_AT.near[1] ? 1 : 0;
+    }
+    gx.amount += (target - gx.amount) * Math.min(1, dt * GHOST_AT.rate);
+    if (gx.amount < 0.002) gx.amount = 0;
+    gx.ghost.amount.value = gx.amount;
+    if (root.current) gx.ghost.toBot.value.copy(root.current.matrixWorld).invert();
   });
 
   return (
     <group ref={root}>
-      <BotModel drive={driveRef} reducedMotion={reducedMotion} />
+      <BotModel drive={driveRef} reducedMotion={reducedMotion} ghost={ghost} />
       {/* soft key lights front and back, so the shell reads from any camera angle */}
       <pointLight color={colors.ceramic} intensity={3.2} distance={5} decay={2} position={[-1.6, 1.7, 0.4]} />
       <pointLight color={colors.ceramic} intensity={2.6} distance={5} decay={2} position={[1.6, 1.5, -0.5]} />

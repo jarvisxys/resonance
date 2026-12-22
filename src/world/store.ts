@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-export type Mode = "intro" | "pilot";
+/** intro: arrival + hero; pilot: the visitor drives; tour: riding the Loop line. */
+export type Mode = "intro" | "pilot" | "tour";
 export type Tier = "low" | "medium" | "high";
 export type Backend = "starting" | "webgpu" | "webgl2" | "failed";
 

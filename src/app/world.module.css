@@ -52,6 +52,22 @@
   text-transform: uppercase;
 }
 
+/* Once the city is in, the Docking Hub hologram is the hero: the name steps down to a
+   compact label (still on screen: name, role and contact within 5 seconds). */
+.name {
+  transition: font-size 1.4s cubic-bezier(0.6, 0, 0.2, 1) 0.6s;
+}
+
+.stage:has([data-loaded="true"]) .name {
+  font-size: clamp(22px, 2.2vw, 30px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name {
+    transition: none;
+  }
+}
+
 .role {
   margin: 10px 0 0;
   font-size: clamp(15px, 1.4vw, 18px);

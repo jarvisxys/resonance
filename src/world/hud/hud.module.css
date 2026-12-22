@@ -301,12 +301,10 @@
   .online {
     display: none;
   }
-  /* the "press to pilot" prompt owns the bottom edge until the visitor takes control */
-  :global([data-mode="intro"]) .where {
+  /* the hero choice and the Loop line panel own the bottom of a phone screen */
+  :global([data-mode="intro"]) .hud,
+  :global([data-mode="tour"]) .hud {
     display: none;
-  }
-  :global([data-mode="intro"]) .hud {
-    bottom: 96px;
   }
   .menu {
     min-width: 250px;

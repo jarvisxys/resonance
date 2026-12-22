@@ -6,14 +6,15 @@ import * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/geometry";
 import { nearbyBuildings } from "./ring/layout";
 import { travelView } from "./districts/travel";
+import { HERO } from "./hero/hero";
 import { probe } from "./probe/physics";
 import { input, view } from "./input";
 import { useLoad } from "./load";
 import { useWorld } from "./store";
 
 // Arrival: the shot opens on the Probe's face as it powers on, then swings around
-// it and pulls back and up until the city curving into the sky fills the frame,
-// ending behind the Probe, ready to pilot.
+// it and pulls back until it looks across the street at the Docking Hub's hologram
+// of Aditya's name (the hero, hero/hero.ts), with Lyra in front turning to say hello.
 // Pilot: an orbit camera around the Probe. Drag to look (all the way up at the far
 // side of the ring), wheel to zoom; it drifts back behind the Probe while moving and
 // pulls in when a building gets between them.
@@ -24,8 +25,7 @@ const HFOV = THREE.MathUtils.degToRad(BASE_FOV);
 const HEAD = 0.34; // face height above the Probe's origin
 
 const PITCH = { min: -0.62, max: 1.2, rest: 0.2 };
-const DIST = { min: 2.2, max: 14, rest: 4.4 };
-const END = { dist: 6.2, pitch: 0.2 }; // where the arrival settles
+const DIST = { min: 1.0, max: 14, rest: 4.4 }; // zoomed right in, Lyra ghosts away (bot/ghost.ts)
 /** During a Take-me-to flight the camera pulls back and up, and swings in behind. */
 const TRAVEL = { dist: 9, pitch: 0.32, follow: 3 };
 
@@ -109,17 +109,18 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       const e = ease(a);
       // after arriving, a slow breathing drift keeps the frame alive
       const drift = reducedMotion ? 0 : Math.sin(Math.max(0, c.t - ARRIVAL_S) * 0.25) * 0.05 * smooth(0.95, 1, a);
-      // the camera's path is fixed to the arrival heading (0), so the Probe is free to
-      // turn round and face the visitor at the end
-      const yaw = Math.PI * (1 - e) + drift;
-      const dist = 1.75 + (END.dist - 1.75) * ease(smooth(0.08, 1, a));
-      const pitch = 0.03 + (END.pitch - 0.03) * e;
+      // the camera's path is fixed (from in front of the Probe round to the hero framing),
+      // so the Probe is free to turn round and face the visitor at the end
+      const yaw = Math.PI + (HERO.endYaw - Math.PI) * e + drift;
+      const endDist = state.size.width < state.size.height ? HERO.endDistPortrait : HERO.endDist;
+      const dist = 1.75 + (endDist - 1.75) * ease(smooth(0.08, 1, a));
+      const pitch = 0.03 + (HERO.endPitch - 0.03) * e;
       const horiz = dist * Math.cos(pitch);
       const s = wrapS(probe.s - Math.cos(yaw) * horiz);
       toWorld(s, probe.z - Math.sin(yaw) * horiz, headH + dist * Math.sin(pitch), pos);
       toWorld(probe.s, probe.z, headH, look);
-      toWorld(probe.s + 60, probe.z, 5.6, far);
-      look.lerp(far, smooth(0.3, 0.95, a));
+      toWorld(HERO.ds, HERO.focus.z, HERO.focus.h, far);
+      look.lerp(far, smooth(0.25, 0.95, a));
       view.arrival = a;
 
       camera.position.copy(pos);

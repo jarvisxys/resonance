@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three/webgpu";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { colors } from "@/styles/tokens";
+import { signatureBot } from "@/content";
 import { BotModel } from "@/world/bot/BotModel";
 import { EXPRESSIONS, SCREEN_PROGRAMS, makeDrive, pushCue, pushEvent, type Expression, type ScreenProgram } from "@/world/bot/drive";
 import { REST, WheelBody, writeDrive } from "@/world/bot/wheel";
@@ -131,7 +132,7 @@ function Rig({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-const SCREEN_TEXT: Partial<Record<ScreenProgram, string>> = { ticker: "HI, I'M PROBE!", loading: "42%", arrow: "right" };
+const SCREEN_TEXT: Partial<Record<ScreenProgram, string>> = { ticker: `HI, I'M ${signatureBot.name.toUpperCase()}!`, loading: "42%", arrow: "right" };
 const showProgram = (program: ScreenProgram) => pushCue(drive, { program, text: SCREEN_TEXT[program], now: true });
 
 const ACTIONS: { label: string; run: () => void }[] = [

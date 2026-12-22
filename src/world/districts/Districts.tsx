@@ -2,6 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { probe } from "../probe/physics";
+import { HeroHologram } from "../hero/HeroHologram";
 import { LandmarkMeshes } from "./LandmarkMeshes";
 import { RoadDisplay } from "./RoadDisplay";
 import { trackDistrict } from "./tracker";
@@ -15,6 +16,7 @@ export function Districts({ reducedMotion }: { reducedMotion: boolean }) {
     <>
       <LandmarkMeshes reducedMotion={reducedMotion} />
       <RoadDisplay reducedMotion={reducedMotion} />
+      <HeroHologram reducedMotion={reducedMotion} />
     </>
   );
 }
