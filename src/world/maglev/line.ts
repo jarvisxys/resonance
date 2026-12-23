@@ -59,14 +59,19 @@ export const TRAIN = {
   carLen: 12,
   gap: 0.9,
   cars: 3,
-  /** Seconds for one leg between neighbouring stations (the speed profile is smootherstep). */
-  leg: 12,
+  /**
+   * Seconds for one leg between neighbouring stations. Up on the wall the ring's radius is
+   * only 216 m, so stations are ~136 m apart: 20 s gives a calm ~33 km/h cruise to look out at.
+   */
+  leg: 20,
+  /** Seconds of the leg spent pulling away (and again braking): smooth ramps, a steady cruise between. */
+  ramp: 5,
   /** Seconds at each station, doors opening and closing included. */
   dwell: 14,
   /** Seconds for the doors to open or close. */
   doors: 1.4,
-  /** Trains on the loop, evenly spaced round the timetable. */
-  count: 2,
+  /** Trains on the loop, evenly spaced round the timetable (3: a train every ~2 min, ~45 s wait on average). */
+  count: 3,
   /** Train body half-width at the floor (Blender HALF_W) and roof height above the floor. */
   halfW: 1.66,
   roof: 3.38,
@@ -141,8 +146,20 @@ export const trains: TrainState[] = Array.from({ length: TRAIN.count }, () => ({
   left: 0,
 }));
 
-const ease = (x: number) => x * x * x * (x * (x * 6 - 15) + 10); // smootherstep
-const easeV = (x: number) => 30 * x * x * (x * (x - 2) + 1); // its derivative
+// The leg's speed profile: speed ramps up smoothly (smoothstep) over the first `ramp`
+// seconds, cruises, and ramps down over the last. `legAt` is the distance covered (0..1)
+// and `legV` the speed (in legs per leg-time), both of x = time through the leg (0..1).
+const RAMP = Math.min(0.5, TRAIN.ramp / TRAIN.leg);
+const rampPos = (u: number) => u * u * u - (u * u * u * u) / 2; // integral of smoothstep, 0..0.5
+const legAt = (x: number) => {
+  const a = RAMP;
+  const d = x < a ? a * rampPos(x / a) : x > 1 - a ? 1 - a - a * rampPos((1 - x) / a) : a / 2 + (x - a);
+  return d / (1 - a);
+};
+const legV = (x: number) => {
+  const u = Math.min(1, Math.min(x, 1 - x) / RAMP);
+  return (u * u * (3 - 2 * u)) / (1 - RAMP);
+};
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const smooth01 = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -169,8 +186,8 @@ function placeTrain(tr: TrainState, u: number, instant: boolean, first: boolean)
     tr.left = TRAIN.leg * (1 - x);
     tr.doors = 0;
     // reduced motion: no glide, the train is simply at one station or the next
-    tr.s = wrapS(stationS(idx) + LEG_LEN * (instant ? (x < 0.5 ? 0 : 1) : ease(x)));
-    tr.v = instant ? 0 : (LEG_LEN / TRAIN.leg) * easeV(x);
+    tr.s = wrapS(stationS(idx) + LEG_LEN * (instant ? (x < 0.5 ? 0 : 1) : legAt(x)));
+    tr.v = instant ? 0 : (LEG_LEN / TRAIN.leg) * legV(x);
   }
   tr.ds = first ? 0 : deltaS(prev, tr.s);
 }

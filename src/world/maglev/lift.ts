@@ -28,7 +28,8 @@ const FACING =
     ? { street: -1, deck: -1 } // both open toward the city
     : { street: 1, deck: -1 }; // kiosk door faces the boulevard; the hall door faces the platform edge
 
-type Prompt = { station: number; dir: "up" | "down" } | null;
+/** At a lift door: which station, which way the lift goes, and whether it goes to the line (from the street) or back. */
+type Prompt = { station: number; dir: "up" | "down"; toLine: boolean } | null;
 
 type LineHud = {
   /** The lift prompt, when Lyra is at a lift door. */
@@ -72,7 +73,7 @@ export function liftDoor(i: number) {
 export function startLift(i: number, reduced: boolean, done?: () => void) {
   const onDeck = Math.abs(probe.h - (F + REST)) < 0.8;
   onDone = done ?? null;
-  start({ station: i, dir: onDeck === F < 0 ? "up" : "down" }, reduced);
+  start({ station: i, dir: onDeck === F < 0 ? "up" : "down", toLine: !onDeck }, reduced);
 }
 
 /** Is the lift carrying Lyra? */
@@ -102,7 +103,7 @@ function atDoor(): Prompt {
     // on the doorway's side of the shaft, within reach
     if (dz * face < 0 || Math.hypot(ds, dz) > NEAR) continue;
     const up = onDeck ? F < 0 : F > 0; // from the deck you go back toward the street
-    return { station: i, dir: up ? "up" : "down" };
+    return { station: i, dir: up ? "up" : "down", toLine: onStreet };
   }
   return null;
 }

@@ -22,6 +22,14 @@ export const SCREEN = { z: LINE.edge + 0.14, h: 2.3, gap: 1.9, header: 2.45 };
 /** Each sliding leaf is half an opening wide and slides its own width. */
 export const LEAF = SCREEN.gap / 2;
 
+/**
+ * Benches on every platform, against its back wall: centres along the station, length,
+ * depth, seat height and the gap to the wall. Lyra can't roll through them (decks.ts).
+ */
+export const BENCH = { at: [-18, -9, 10.5], len: 3.2, depth: 0.56, seat: 0.44, gap: 0.14 };
+/** A bench's extent across the ring (the back wall is at the larger z on both routes). */
+export const benchZ = () => ({ z1: LINE.back - BENCH.gap, z0: LINE.back - BENCH.gap - BENCH.depth });
+
 /** Wall route: the beam the train hangs from (bottom and top of its box, half its width, half the slot the hanger runs in). */
 export const BEAM = { bottom: F + 4.32, top: F + 5.72, half: 1.15, slot: 0.2 };
 

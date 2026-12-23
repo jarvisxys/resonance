@@ -2,7 +2,7 @@ import { deltaS, wrapS } from "../ring/geometry";
 import { REST, probe } from "../probe/physics";
 import type { WheelBody } from "../bot/wheel";
 import { CAR_DOORS, DOOR_W, LINE, STATION, STATIONS, TRAIN, TRAIN_DOORS, carOffset, stationS, trainAt, trains, type TrainState } from "./line";
-import { F, SCREEN } from "./kit";
+import { BENCH, F, SCREEN, benchZ } from "./kit";
 
 // Lyra on the Loop line: she stands on the platforms and inside the trains, which are
 // floors above (wall route) or below (trench route) the street. This file says how
@@ -59,6 +59,16 @@ const OBSTACLES: Box[] = (() => {
     out.push({ x0: x - half, x1: x + half, z0: -2, z1: -CABIN.gangway });
   }
   return out;
+})();
+
+/** On a platform (x from the station centre, z across): the lift shaft and the benches. */
+const PLATFORM_OBSTACLES: Box[] = (() => {
+  const L = LINE.lift;
+  const { z0, z1 } = benchZ();
+  return [
+    { x0: L.ds - L.r, x1: L.ds + L.r, z0: L.z - L.r, z1: L.z + L.r },
+    ...BENCH.at.map((ds) => ({ x0: ds - BENCH.len / 2, x1: ds + BENCH.len / 2, z0, z1 })),
+  ];
 })();
 
 /** The station whose platform span is nearest `s` (and the offset from its centre), if within `pad` of it. */
@@ -190,12 +200,13 @@ export function collideLine(b: WheelBody): { nx: number; nz: number } | null {
         b.z = SCREEN.z + R;
         nz += 1;
       }
-      // the lift shaft standing on the platform
-      const L = LINE.lift;
-      const p = pushOut(ds, b.z, { x0: L.ds - L.r, x1: L.ds + L.r, z0: L.z - L.r, z1: L.z + L.r });
-      if (p) {
+      // the lift shaft standing on the platform, and the benches
+      for (const o of PLATFORM_OBSTACLES) {
+        const p = pushOut(ds, b.z, o);
+        if (!p) continue;
         b.s = wrapS(b.s + p[0]);
         b.z += p[1];
+        ds += p[0];
         nx += p[2];
         nz += p[3];
       }
@@ -222,6 +233,30 @@ export function pauseCarry(on: boolean) {
   carryPaused = on;
 }
 
+/** The inside of the car at `x` along the train (from its centre), clear of its end walls. */
+function carSpan(x: number) {
+  const pad = 0.4;
+  let k = 0;
+  for (let j = 1; j < TRAIN.cars; j++) if (Math.abs(x - carOffset(j)) < Math.abs(x - carOffset(k))) k = j;
+  const c = carOffset(k);
+  return {
+    x0: Math.max(-CABIN.end, c - TRAIN.carLen / 2) + pad,
+    x1: Math.min(CABIN.end, c + TRAIN.carLen / 2) - pad,
+    x,
+  };
+}
+
+/**
+ * Aboard: room for the camera behind Lyra within her car, looking along +s (it sits on
+ * her -s side) and looking along -s. Null when she isn't aboard.
+ */
+export function cabinRoom() {
+  const k = aboardTrain();
+  if (k < 0) return null;
+  const c = carSpan(deltaS(trains[k].s, probe.s));
+  return { lookPlus: c.x - c.x0, lookMinus: c.x1 - c.x };
+}
+
 /**
  * Camera aboard: the orbit camera's wanted spot, slid along the cabin's walls and kept
  * under its ceiling (instead of pulled in toward Lyra), so the view runs down the car.
@@ -231,7 +266,9 @@ export function cabinCamera(s: number, z: number, h: number, out: number[]) {
   const k = aboardTrain();
   if (k < 0) return false;
   const tr = trains[k];
-  const x = Math.max(-CABIN.end + 0.4, Math.min(CABIN.end - 0.4, deltaS(tr.s, s)));
+  // stay in her car: through a gangway the camera would sit right behind its light frame
+  const car = carSpan(deltaS(tr.s, probe.s));
+  const x = Math.max(car.x0, Math.min(car.x1, deltaS(tr.s, s)));
   out[0] = wrapS(tr.s + x);
   out[1] = Math.max(LINE.z - CABIN.wall + 0.3, Math.min(LINE.z + CABIN.wall - 0.3, z));
   out[2] = Math.max(F + 0.5, Math.min(F + CABIN.ceiling - 0.35, h));

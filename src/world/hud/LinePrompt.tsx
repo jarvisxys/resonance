@@ -19,7 +19,7 @@ export function LinePrompt() {
         <button type="button" className={styles.prompt} onClick={callLift}>
           <kbd className={styles.key}>F</kbd>
           <span>
-            Lift {prompt.dir} {prompt.dir === "up" ? "to" : "from"} the Loop line
+            {prompt.toLine ? `Lift ${prompt.dir} to the Loop line` : `Lift ${prompt.dir} to the street`}
             <span className={styles.where}> · {districts[prompt.station].name}</span>
           </span>
         </button>

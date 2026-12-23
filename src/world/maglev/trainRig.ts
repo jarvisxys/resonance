@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { float, frontFacing, select, uniform } from "three/tsl";
+import { cameraPosition, float, frontFacing, positionWorld, select, smoothstep, uniform } from "three/tsl";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { colors } from "@/styles/tokens";
 import { frameAt } from "../ring/geometry";
@@ -41,6 +41,12 @@ const HANGER = { at: [-3.4, 3.4], len: 2.6, thick: 0.22 };
 const CABIN = { walls: 0.42, trim: 0.5, floor: 0.32, seats: 0.36 };
 /** Window glass opacity seen from outside and from inside the car. */
 const GLASS = { outside: 0.74, inside: 0.3 };
+/**
+ * Riding inside, the light lines (gangway frames, floor line) are a metre or two from the
+ * camera and would bloom over the whole view: within `near` m they fade to `floor` of
+ * their brightness, back to full by `far` m. From outside the train they look the same.
+ */
+const GLOW_NEAR = { near: 1.2, far: 5, floor: 0.3 };
 /** The platform is on the +z side on both routes: doors on that side open. Blender side -1 is ring +z. */
 const PLATFORM_SIDE = -1;
 
@@ -49,7 +55,14 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 function makeMaterials(env: THREE.Texture) {
-  const glow = (hex: string, k: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
+  const near = smoothstep(float(GLOW_NEAR.near), float(GLOW_NEAR.far), positionWorld.distance(cameraPosition))
+    .mul(1 - GLOW_NEAR.floor)
+    .add(GLOW_NEAR.floor);
+  const glow = (hex: string, k: number) => {
+    const m = new THREE.MeshBasicNodeMaterial();
+    m.colorNode = uniform(new THREE.Color(hex).multiplyScalar(k)).mul(near);
+    return m;
+  };
   const mag = new THREE.MeshBasicNodeMaterial();
   const level = uniform(MAG.rest);
   mag.colorNode = uniform(new THREE.Color(colors.ionCyan)).mul(level);

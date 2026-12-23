@@ -7,7 +7,7 @@ import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/ge
 import { nearbyBuildings } from "./ring/layout";
 import { travelView } from "./districts/travel";
 import { resetRideCam, ridePose, rideCamActive } from "./maglev/rideCam";
-import { cabinCamera, lineBlocksCamera } from "./maglev/decks";
+import { aboardTrain, cabinCamera, cabinRoom, lineBlocksCamera } from "./maglev/decks";
 import { liftView } from "./maglev/lift";
 import { HERO } from "./hero/hero";
 import { probe } from "./probe/physics";
@@ -31,6 +31,8 @@ const PITCH = { min: -0.62, max: 1.2, rest: 0.2 };
 const DIST = { min: 1.0, max: 14, rest: 4.4 }; // zoomed right in, Lyra ghosts away (bot/ghost.ts)
 /** During a Take-me-to flight the camera pulls back and up, and swings in behind. */
 const TRAVEL = { dist: 9, pitch: 0.32, follow: 3 };
+/** Aboard a Loop line train: unless the visitor is steering, the camera swings to look down the car. */
+const CABIN_VIEW = { follow: 1.6, idle: 1.5, pitch: 0.16, room: 3.2 };
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -84,6 +86,8 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     /** Loop line: riding last frame, and 0..1 blend from the pilot camera into the ride camera. */
     riding: false,
     rideIn: 1,
+    /** The zoom before a Loop line lift pulled the camera out, to return to after it. */
+    preLift: null as number | null,
   });
 
   // Dev-only handles for the review scripts: aim the camera, widen its limits.
@@ -205,8 +209,28 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       c.pitch += (PITCH.rest - c.pitch) * (1 - Math.exp(-0.5 * dt));
     }
 
+    // aboard a train: settle behind her along the car (the cabin is long, not wide), so she
+    // stays in view and both rows of windows slide past. Dragging to look out a window wins.
+    if (aboardTrain() >= 0 && idleLook > CABIN_VIEW.idle) {
+      // the nearer way along the car, unless there's too little room behind her that way
+      let along = Math.abs(wrapAngle(c.yaw)) < Math.PI / 2 ? 0 : Math.PI;
+      const room = cabinRoom();
+      if (room) {
+        const [have, other] = along === 0 ? [room.lookPlus, room.lookMinus] : [room.lookMinus, room.lookPlus];
+        if (have < CABIN_VIEW.room && other > have + 1) along = along === 0 ? Math.PI : 0;
+      }
+      const k = 1 - Math.exp(-CABIN_VIEW.follow * dt);
+      c.yaw += wrapAngle(along - c.yaw) * k;
+      c.pitch += (CABIN_VIEW.pitch - c.pitch) * k;
+    }
+
     if (travelView.k > 0) c.yaw += wrapAngle(probe.yaw - c.yaw) * (1 - Math.exp(-TRAVEL.follow * dt));
     // riding a Loop line lift: swing round to watch from the doorway's side, a little further out
+    if (liftView.active && c.preLift === null) c.preLift = c.dist;
+    if (!liftView.active && c.preLift !== null) {
+      c.dist = c.preLift; // distS eases back in
+      c.preLift = null;
+    }
     if (liftView.active) {
       c.yaw += wrapAngle(liftView.yaw - c.yaw) * (1 - Math.exp(-2.5 * dt));
       c.pitch += (liftView.pitch - c.pitch) * (1 - Math.exp(-2 * dt));

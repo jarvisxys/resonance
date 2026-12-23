@@ -3,7 +3,7 @@ import { colors } from "@/styles/tokens";
 import { LANDMARKS } from "../districts/landmarks";
 import { box, footprint, mergeByRole, partFrame, partGeometry, type Clear, type Part } from "../districts/parts";
 import { LINE, ROUTE, STATION, STATIONS, TRAIN_DOORS, stationS } from "./line";
-import { C, F, SCREEN, TRENCH, span } from "./kit";
+import { BENCH, C, F, SCREEN, TRENCH, benchZ, span } from "./kit";
 import { add, bar, newGroups, strip, type Groups } from "./sweep";
 import { wallLine, wallStation } from "./routeWall";
 import { trenchLine, trenchStation } from "./routeTrench";
@@ -55,9 +55,27 @@ function doorPosts(i: number): Part[] {
   return parts;
 }
 
+/** Benches against the back wall: a ceramic seat floating on a dark spine, lit underneath in the district colour. */
+function benches(i: number): Part[] {
+  const accent = LANDMARKS[i].accent;
+  const { z0, z1 } = benchZ();
+  const zc = (z0 + z1) / 2;
+  const front = Math.sign(z0 - z1); // toward the platform edge
+  const wall = z1; // the bench's back, against the wall
+  return BENCH.at.flatMap((ds) => [
+    box([ds, zc - front * 0.06, F], BENCH.len - 1, 0.24, BENCH.seat - 0.1, "dark", { color: C.graphite, solid: false }),
+    box([ds, zc, F + BENCH.seat - 0.1], BENCH.len, BENCH.depth, 0.1, "ceramic", { solid: false }),
+    // backrest: a ceramic panel on the wall, a light line where it meets the seat
+    box([ds, wall + front * 0.05, F + BENCH.seat + 0.06], BENCH.len, 0.1, 0.46, "ceramic", { solid: false }),
+    box([ds, wall + front * 0.105, F + BENCH.seat + 0.02], BENCH.len - 0.3, 0.012, 0.022, "glow", { color: C.white, power: 0.5, solid: false }),
+    box([ds, zc + front * (BENCH.depth / 2 - 0.05), F + BENCH.seat - 0.115], BENCH.len - 0.24, 0.03, 0.014, "glow", { color: accent, power: 1.1, solid: false }),
+    box([ds, zc - front * 0.06, F + 0.004], BENCH.len - 0.7, 0.5, 0.004, "glow", { color: accent, power: 0.22, solid: false }),
+  ]);
+}
+
 // ---------------------------------------------------------------- boards
 
-export type BoardKind = "district" | "clock";
+export type BoardKind = "district" | "clock" | "map";
 export type Board = { i: number; kind: BoardKind; ds: number; z: number; h: number; w: number; hgt: number; face: 1 | -1 };
 
 const WALL_BOARDS: Omit<Board, "i">[] = [
@@ -66,10 +84,13 @@ const WALL_BOARDS: Omit<Board, "i">[] = [
   // on the platform's back wall, facing the people waiting
   { kind: "district", ds: -9, z: LINE.back - 0.03, h: F + 2.25, w: 5.2, hgt: 2.6, face: -1 },
   { kind: "clock", ds: 7.5, z: LINE.back - 0.03, h: F + 2.25, w: 4.4, hgt: 2.2, face: -1 },
+  // the line map (lineMap.ts), between the ribs
+  { kind: "map", ds: 16, z: LINE.back - 0.03, h: F + 2.05, w: 2.4, hgt: 2.4, face: -1 },
 ];
 const TRENCH_BOARDS: Omit<Board, "i">[] = [
   { kind: "district", ds: -9, z: LINE.back - 0.03, h: F + 2.15, w: 5.2, hgt: 2.6, face: -1 },
   { kind: "clock", ds: 7.5, z: LINE.back - 0.03, h: F + 2.15, w: 4.4, hgt: 2.2, face: -1 },
+  { kind: "map", ds: 16, z: LINE.back - 0.03, h: F + 2.05, w: 2.4, hgt: 2.4, face: -1 },
   // at street level beside the lift kiosk, facing the boulevard
   { kind: "clock", ds: 3.2, z: LINE.lift.z + 1.2, h: 2.2, w: 2.4, hgt: 1.2, face: 1 },
 ];
@@ -90,7 +111,7 @@ function boardFrames(i: number): Part[] {
 
 // ---------------------------------------------------------------- assembly
 
-const stationParts = (i: number): Part[] => [...doorPosts(i), ...boardFrames(i), ...(ROUTE === "wall" ? wallStation(i) : trenchStation(i))];
+const stationParts = (i: number): Part[] => [...doorPosts(i), ...boardFrames(i), ...benches(i), ...(ROUTE === "wall" ? wallStation(i) : trenchStation(i))];
 
 /** All static geometry of the line, merged by material role. */
 export function buildStructure() {

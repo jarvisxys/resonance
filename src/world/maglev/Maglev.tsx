@@ -13,6 +13,7 @@ import { RADIUS, frameAt } from "../ring/geometry";
 import { MeshBuilder } from "../ring/meshBuilder";
 import { atlasUV, loadCityTextures } from "../ring/textures";
 import { ClockBoards } from "./clockBoard";
+import { LineMaps } from "./lineMap";
 import { carryRiders } from "./decks";
 import { F } from "./kit";
 import { ROUTE, stationS, stepTrains } from "./line";
@@ -116,9 +117,15 @@ export function Maglev({ reducedMotion }: { reducedMotion: boolean }) {
   const mats = useMemo(() => makeLineMaterials(reducedMotion), [reducedMotion]);
   const bass = useMemo(() => new BassGlow(), []);
   const clocks = useMemo(() => new ClockBoards(), []);
+  const maps = useMemo(() => new LineMaps(boards().filter((b) => b.kind === "map")), []);
   const faces = useMemo(() => {
     const all = boards();
     return {
+      map: buildBoards(
+        all.filter((b) => b.kind === "map"),
+        (b) => maps.uv(b.i),
+      ),
+      mapMat: new THREE.MeshBasicMaterial({ map: maps.texture, color: new THREE.Color().setScalar(1.3) }),
       district: buildBoards(
         all.filter((b) => b.kind === "district"),
         (b) => atlasUV(b.i),
@@ -130,18 +137,21 @@ export function Maglev({ reducedMotion }: { reducedMotion: boolean }) {
       districtMat: new THREE.MeshBasicMaterial({ map: tex.signs, color: new THREE.Color().setScalar(1.35) }),
       clockMat: new THREE.MeshBasicMaterial({ map: clocks.texture, color: new THREE.Color().setScalar(1.25) }),
     };
-  }, [tex, clocks]);
+  }, [tex, clocks, maps]);
 
   useEffect(() => () => statics.forEach((g) => g.dispose()), [statics]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
   useEffect(() => () => bass.dispose(), [bass]);
   useEffect(() => () => clocks.dispose(), [clocks]);
+  useEffect(() => () => maps.dispose(), [maps]);
   useEffect(
     () => () => {
       faces.district.dispose();
       faces.clock.dispose();
       faces.districtMat.dispose();
       faces.clockMat.dispose();
+      faces.map.dispose();
+      faces.mapMat.dispose();
     },
     [faces],
   );
@@ -157,6 +167,7 @@ export function Maglev({ reducedMotion }: { reducedMotion: boolean }) {
   useFrame(() => {
     bass.set(BASS.rest + BASS.swing * (reducedMotion ? 0.3 : beat.low * beat.low));
     clocks.update();
+    maps.update();
   });
 
   return (
@@ -167,6 +178,8 @@ export function Maglev({ reducedMotion }: { reducedMotion: boolean }) {
       ))}
       <mesh geometry={faces.district} material={faces.districtMat} />
       <mesh geometry={faces.clock} material={faces.clockMat} />
+      <mesh geometry={faces.map} material={faces.mapMat} />
+      <primitive object={maps.dots} />
       <ScreenDoors />
       <Train reducedMotion={reducedMotion} />
     </group>
