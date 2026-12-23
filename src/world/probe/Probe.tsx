@@ -8,7 +8,10 @@ import { BotModel } from "../bot/BotModel";
 import { pushEvent } from "../bot/drive";
 import { Ghost } from "../bot/ghost";
 import { writeDrive } from "../bot/wheel";
-import { stepTravel } from "../districts/travel";
+import { ride } from "../districts/tour";
+import { flying, stepTravel } from "../districts/travel";
+import { groundAt } from "../maglev/decks";
+import { stepLift } from "../maglev/lift";
 import { HERO } from "../hero/hero";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { view } from "../input";
@@ -68,14 +71,19 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
   const ghostFx = useRef({ ghost, amount: 0 });
 
   useFrame((state, dt) => {
-    if (stepTravel(dt)) {
+    const lifted = stepLift(dt, mode === "pilot" && !flying(), reducedMotion);
+    if (lifted) {
+      // a Loop line lift is carrying her up (or down) its shaft
+    } else if (stepTravel(dt)) {
       // a Take-me-to trip is flying the Probe
+    } else if (ride.hold) {
+      // on the Loop line: the ride places her (districts/tour.ts)
     } else if (mode === "pilot") {
       stepProbe(dt);
     } else {
       // waiting: balance in place; once the arrival settles, turn round to face the visitor
       const face = mode === "intro" && view.arrival > 0.82;
-      probe.step(dt, IDLE_INPUT);
+      probe.step(dt, IDLE_INPUT, undefined, groundAt);
       if (face) {
         const faceYaw = HERO.endYaw + Math.PI; // toward the camera
         const diff = Math.atan2(Math.sin(faceYaw - probe.yaw), Math.cos(faceYaw - probe.yaw));

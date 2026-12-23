@@ -6,6 +6,9 @@ import * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/geometry";
 import { nearbyBuildings } from "./ring/layout";
 import { travelView } from "./districts/travel";
+import { resetRideCam, ridePose, rideCamActive } from "./maglev/rideCam";
+import { cabinCamera, lineBlocksCamera } from "./maglev/decks";
+import { liftView } from "./maglev/lift";
 import { HERO } from "./hero/hero";
 import { probe } from "./probe/physics";
 import { input, view } from "./input";
@@ -39,6 +42,7 @@ const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function blocked(s: number, z: number, h: number) {
   if (z > HALF_WIDTH - 0.6 || z < WINDOW_EDGE - 0.5) return true;
+  if (lineBlocksCamera(s, z, h)) return true; // inside a train car, or a Loop line platform
   for (const b of nearbyBuildings(s)) {
     if (h > b.h + 0.3) continue;
     if (Math.abs(deltaS(b.s, s)) < b.ls / 2 + 0.35 && Math.abs(z - b.z) < b.lz / 2 + 0.35) return true;
@@ -56,6 +60,14 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       far: new THREE.Vector3(),
       up: new THREE.Vector3(),
       from: new THREE.Vector3(),
+      /** Camera position at the last hand-over (pilot eases in from it). */
+      fromPos: new THREE.Vector3(),
+      /** Last frame's camera and aim, and where a ride's blend-in starts from. */
+      lastLook: new THREE.Vector3(),
+      rideFromPos: new THREE.Vector3(),
+      rideFromLook: new THREE.Vector3(),
+      rf: [0, 0, 0],
+      rl: [0, 0, 0],
     }),
     [],
   );
@@ -69,6 +81,9 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     distS: DIST.rest,
     distCol: DIST.rest,
     handoff: 1,
+    /** Loop line: riding last frame, and 0..1 blend from the pilot camera into the ride camera. */
+    riding: false,
+    rideIn: 1,
   });
 
   // Dev-only handles for the review scripts: aim the camera, widen its limits.
@@ -135,9 +150,45 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       c.distS = c.distCol = dist;
       c.handoff = 0;
       from.copy(look);
+      tmp.fromPos.copy(pos);
+      tmp.lastLook.copy(look);
       view.yaw = yaw;
       return;
     }
+
+    // ---- Loop line ride (maglev/rideCam.ts) ----
+    if (mode === "tour" && rideCamActive()) {
+      const { rf, rl } = tmp;
+      if (!c.riding) {
+        c.riding = true;
+        c.rideIn = reducedMotion ? 1 : 0;
+        resetRideCam();
+        tmp.rideFromPos.copy(camera.position);
+        tmp.rideFromLook.copy(tmp.lastLook);
+      }
+      ridePose(dt, reducedMotion, state.size.width < state.size.height, rf, rl);
+      toWorld(rf[0], rf[1], rf[2], pos);
+      toWorld(rl[0], rl[1], rl[2], look);
+      c.rideIn = Math.min(1, c.rideIn + dt / 1.6);
+      if (c.rideIn < 1) {
+        const k = ease(c.rideIn);
+        pos.lerpVectors(tmp.rideFromPos, pos, k);
+        look.lerpVectors(tmp.rideFromLook, look, k);
+      }
+      camera.position.copy(pos);
+      camera.up.copy(upAt(rf[0], up));
+      camera.lookAt(look);
+      // hand-over state for when she gets off: the pilot camera eases in from here, behind her
+      c.handoff = 0;
+      from.copy(look);
+      tmp.fromPos.copy(pos);
+      tmp.lastLook.copy(look);
+      c.yaw = c.yawS = probe.yaw;
+      c.pitch = c.pitchS = PITCH.rest;
+      view.yaw = c.yawS;
+      return;
+    }
+    c.riding = false;
 
     // ---- pilot: input ----
     c.yaw += input.lookDX * 0.0045 + input.camTurn * 2.2 * dt;
@@ -155,6 +206,12 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     }
 
     if (travelView.k > 0) c.yaw += wrapAngle(probe.yaw - c.yaw) * (1 - Math.exp(-TRAVEL.follow * dt));
+    // riding a Loop line lift: swing round to watch from the doorway's side, a little further out
+    if (liftView.active) {
+      c.yaw += wrapAngle(liftView.yaw - c.yaw) * (1 - Math.exp(-2.5 * dt));
+      c.pitch += (liftView.pitch - c.pitch) * (1 - Math.exp(-2 * dt));
+      c.dist += (liftView.dist - c.dist) * (1 - Math.exp(-2 * dt));
+    }
 
     const kr = 1 - Math.exp(-14 * dt);
     c.yawS += wrapAngle(c.yaw - c.yawS) * kr;
@@ -171,9 +228,11 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     const offH = dist * Math.sin(pitch);
     let free = 1;
     const STEPS = 16;
-    for (let i = 1; i <= STEPS; i++) {
+    // aboard a train the camera slides along the cabin instead (below); in a lift the alley is open
+    const aboard = cabinCamera(probe.s, probe.z, probe.h, tmp.rf);
+    for (let i = 1; i <= (aboard || liftView.active ? 0 : STEPS); i++) {
       const t = i / STEPS;
-      if (blocked(wrapS(probe.s + offS * t), probe.z + offZ * t, Math.max(0.3, headH + offH * t))) {
+      if (blocked(wrapS(probe.s + offS * t), probe.z + offZ * t, Math.max(probe.ground + 0.3, headH + offH * t))) {
         free = (i - 1) / STEPS;
         break;
       }
@@ -182,8 +241,11 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     c.distCol += (wantCol - c.distCol) * (1 - Math.exp(-(wantCol < c.distCol ? 30 : 4) * dt));
     const f = c.distCol / dist;
 
-    const camS = wrapS(probe.s + offS * f);
-    toWorld(camS, probe.z + offZ * f, Math.max(0.3, headH + offH * f), pos);
+    let camS = wrapS(probe.s + offS * f);
+    let camZ = probe.z + offZ * f;
+    let camH = Math.max(probe.ground + 0.3, headH + offH * f);
+    if (aboard && cabinCamera(camS, camZ, camH, tmp.rf)) [camS, camZ, camH] = tmp.rf;
+    toWorld(camS, camZ, camH, pos);
 
     // looking up (negative pitch) lifts the aim far up the curve, toward the far side
     const lift = Math.max(0, -c.pitchS) * 30;
@@ -194,11 +256,13 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     if (c.handoff < 1) {
       c.handoff = Math.min(1, c.handoff + dt / 1.3);
       look.lerpVectors(from, look, ease(c.handoff));
+      pos.lerpVectors(tmp.fromPos, pos, ease(c.handoff));
     }
 
     camera.position.copy(pos);
     camera.up.copy(upAt(camS, up));
     camera.lookAt(look);
+    tmp.lastLook.copy(look);
   }, -1);
 
   return null;

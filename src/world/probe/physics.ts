@@ -3,9 +3,11 @@ import { nearbyBuildings } from "../ring/layout";
 import { makeDrive, pushEvent } from "../bot/drive";
 import { REST, WheelBody, type Collider } from "../bot/wheel";
 import { input, view } from "../input";
+import { collideLine, groundAt } from "../maglev/decks";
 
 // The world's Probe: a self-balancing wheel body (bot/wheel.ts) on the unrolled ring, with
-// 2D box collisions against the buildings and the street edges.
+// 2D box collisions against the buildings and the street edges, and the Loop line's
+// platforms and train floors as raised ground (maglev/decks.ts).
 
 export { REST };
 export const PROBE_RADIUS = 0.42;
@@ -50,6 +52,12 @@ const collide: Collider = (b) => {
       nz += sgn;
     }
   }
+  // up (or down) at a Loop line platform or inside a train (maglev/decks.ts)
+  const line = collideLine(b);
+  if (line) {
+    nx += line.nx;
+    nz += line.nz;
+  }
   if (!nx && !nz) return null;
   const l = Math.hypot(nx, nz);
   return { nx: nx / l, nz: nz / l };
@@ -60,6 +68,7 @@ export function stepProbe(dt: number) {
     dt,
     { moveX: input.moveX, moveY: input.moveY, boost: input.boost, hop: input.hopQueued, camYaw: view.yaw },
     collide,
+    groundAt,
   );
   input.hopQueued = false;
 }

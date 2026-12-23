@@ -1,6 +1,7 @@
 import { districts } from "@/content";
 import { LANDMARKS } from "../districts/landmarks";
 import { footprint } from "../districts/parts";
+import { STATION_CLEAR, lineColliders } from "../maglev/structure";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, deltaS, wrapS } from "./geometry";
 import { rng } from "./rng";
 
@@ -89,10 +90,10 @@ function inPlaza(s: number) {
   return false;
 }
 
-/** Does a building footprint overlap any landmark's keep-clear zone? */
+/** Does a building footprint overlap any landmark's (or Loop line station's) keep-clear zone? */
 function inLandmark(s: number, ls: number, zMin: number, zMax: number) {
   for (let i = 0; i < LANDMARKS.length; i++) {
-    for (const c of LANDMARKS[i].clear ?? []) {
+    for (const c of [...(LANDMARKS[i].clear ?? []), ...STATION_CLEAR]) {
       const ds = deltaS(districtCenter(i), s);
       if (ds + ls / 2 > c.ds[0] && ds - ls / 2 < c.ds[1] && zMax > c.z[0] && zMin < c.z[1]) return true;
     }
@@ -210,6 +211,8 @@ export function buildLayout(seed = 1729): Layout {
       if (f) colliders.push({ s: wrapS(districtCenter(i) + f.ds), z: f.z, ls: f.ls, lz: f.lz, h: f.h });
     }
   });
+  // the Loop line's pylons, platform legs and lift towers
+  for (const c of lineColliders()) colliders.push({ ...c, s: wrapS(c.s) });
 
   const grid = new Map<number, Box[]>();
   for (const b of [...buildings, ...colliders]) {

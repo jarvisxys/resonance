@@ -7,6 +7,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { colors } from "@/styles/tokens";
 import { CameraDirector } from "./CameraDirector";
 import { Districts } from "./districts/Districts";
+import { Maglev } from "./maglev/Maglev";
 import { Effects } from "./Effects";
 import { attachInput } from "./input";
 import { markLoad, useLoad } from "./load";
@@ -14,6 +15,7 @@ import { LoaderStage } from "./loader/LoaderStage";
 import { Probe } from "./probe/Probe";
 import { HeroChoice } from "./hero/HeroChoice";
 import { TourPanel } from "./hero/TourPanel";
+import { LinePrompt } from "./hud/LinePrompt";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
@@ -137,6 +139,7 @@ export default function World() {
           <Surface />
           <City />
           <Districts reducedMotion={reducedMotion} />
+          <Maglev reducedMotion={reducedMotion} />
           <Probe reducedMotion={reducedMotion} />
           <ReadySignal />
         </Suspense>
@@ -149,7 +152,7 @@ export default function World() {
         (mode === "intro" ? (
           <HeroChoice reducedMotion={reducedMotion} />
         ) : mode === "tour" ? (
-          <TourPanel reducedMotion={reducedMotion} />
+          <TourPanel />
         ) : (
           <>
             <p className={`${styles.hint} ${styles.keys}`} aria-hidden="true">
@@ -158,6 +161,7 @@ export default function World() {
             <p className={`${styles.hint} ${styles.touch}`} aria-hidden="true">
               Left: move · right: drag to look, tap to hop
             </p>
+            <LinePrompt />
           </>
         ))}
       {loaded && <Hud reducedMotion={reducedMotion} />}

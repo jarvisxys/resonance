@@ -52,6 +52,8 @@ export type WheelInput = {
 export type WheelEvent = "hop" | "land" | "hardLand" | "bump" | "boost";
 
 export type Collider = (b: WheelBody) => { nx: number; nz: number } | null;
+/** Height of the ground under the body (default: the floor, h = 0). Platforms and train floors raise it. */
+export type Ground = (b: WheelBody) => number;
 
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -85,6 +87,8 @@ export class WheelBody {
   flail = 0;
   grounded = true;
   boosting = false;
+  /** Height of the ground under the wheel (0 = the floor); set each substep by the ground function. */
+  ground = 0;
 
   private crouchT = 0;
   private airborne = false;
@@ -102,17 +106,26 @@ export class WheelBody {
 
   /** How far the wheel is pushed up into the fork (0 = fully extended). */
   get squash() {
-    return clamp(TOP - this.h, 0, BUMP_STOP);
+    return clamp(this.ground + TOP - this.h, 0, BUMP_STOP);
   }
 
-  step(rawDt: number, inp: WheelInput, collide?: Collider) {
+  /** Height above the ground. */
+  get altitude() {
+    return this.h - this.ground;
+  }
+
+  step(rawDt: number, inp: WheelInput, collide?: Collider, groundOf?: Ground) {
     const total = Math.min(rawDt, 0.1);
     const n = Math.max(1, Math.ceil(total / (1 / 120)));
-    for (let i = 0; i < n; i++) this.sub(total / n, inp, collide, i === 0);
+    for (let i = 0; i < n; i++) {
+      this.ground = groundOf ? groundOf(this) : 0;
+      this.sub(total / n, inp, collide, i === 0);
+    }
   }
 
   private sub(dt: number, inp: WheelInput, collide: Collider | undefined, first: boolean) {
-    const touching = this.h <= TOP + 0.002;
+    const top = this.ground + TOP; // origin height with the fork fully extended, over this ground
+    const touching = this.h <= top + 0.002;
 
     // ---- what the pilot wants ----
     const mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY));
@@ -180,14 +193,14 @@ export class WheelBody {
     }
     let ah = -G;
     if (touching) {
-      const comp = TOP - this.h;
+      const comp = top - this.h;
       ah += Math.max(0, SUS_K * comp - SUS_D * this.vh);
       if (this.crouchT > 0) {
         this.crouchT -= dt;
         ah -= 30; // load the fork...
         if (this.crouchT <= 0) {
           this.vh = HOP_V; // ...and spring off it
-          this.h = Math.max(this.h, TOP - SAG);
+          this.h = Math.max(this.h, top - SAG);
           this.emit("hop");
           ah = -G;
         }
@@ -195,16 +208,16 @@ export class WheelBody {
     }
     this.vh += ah * dt;
     this.h += this.vh * dt;
-    if (this.h < TOP - BUMP_STOP) {
+    if (this.h < top - BUMP_STOP) {
       // fork bottoms out
-      this.h = TOP - BUMP_STOP;
+      this.h = top - BUMP_STOP;
       if (this.vh < 0) this.vh = 0;
     }
 
     // ---- landing ----
-    if (this.h > TOP + 0.12) this.airborne = true;
+    if (this.h > top + 0.12) this.airborne = true;
     if (this.airborne) this.minVh = Math.min(this.minVh, this.vh);
-    if (this.airborne && this.h <= TOP) {
+    if (this.airborne && this.h <= top) {
       this.airborne = false;
       const hard = this.minVh < -6.5;
       this.emit(hard ? "hardLand" : "land");
@@ -254,7 +267,7 @@ export function writeDrive(d: BotDrive, b: WheelBody) {
   d.turnRate = b.yawRate;
   d.vh = b.vh;
   d.grounded = b.grounded;
-  d.altitude = b.h;
+  d.altitude = b.altitude;
   d.pitch = b.pitch;
   d.roll = b.roll;
   d.accF = b.accF;

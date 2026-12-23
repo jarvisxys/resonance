@@ -3,7 +3,7 @@
 //
 // Desktop: WASD / arrows move (relative to the camera), Shift boosts, Space hops,
 //          drag with the mouse to look around (up at the ring too), wheel zooms,
-//          Q / E turn the camera.
+//          Q / E turn the camera, F uses what's in front of you (a lift).
 // Touch:   left side is a joystick; drag on the right side looks, tap it to hop.
 
 export const input = {
@@ -11,6 +11,7 @@ export const input = {
   moveY: 0, // -1..1, + = away from the camera
   boost: false,
   hopQueued: false,
+  actionQueued: false, // F: use what's in front of you (the Loop line's lift)
   camTurn: 0, // Q / E
   lookDX: 0, // accumulated pointer deltas (px), consumed by the camera
   lookDY: 0,
@@ -54,6 +55,7 @@ export function attachInput(surface: HTMLElement, onActivate: () => void) {
     onActivate();
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.code === "Space" && !e.repeat) input.hopQueued = true;
+    if (e.code === "KeyF" && !e.repeat) input.actionQueued = true;
     keys.add(e.code);
     recompute();
   };

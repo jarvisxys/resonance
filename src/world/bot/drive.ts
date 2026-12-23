@@ -105,6 +105,8 @@ export type BotDrive = {
   cues: ScreenCue[];
   /** choreography overrides */
   pose: BotPose;
+  /** 0..1: hand repulsors firing (the Loop line lift flies on them) */
+  thrust: number;
 };
 
 export const makeDrive = (): BotDrive => ({
@@ -128,6 +130,7 @@ export const makeDrive = (): BotDrive => ({
   events: [],
   cues: [],
   pose: { hands: [null, null], head: { yaw: 0, pitch: 0, roll: 0 }, assemble: null },
+  thrust: 0,
 });
 
 /** Hands the queued events to the bot and clears the queue. */

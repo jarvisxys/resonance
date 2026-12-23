@@ -12,6 +12,7 @@ import { PatchCable } from "./cable";
 import { takeCues, takeEvents, type BotDrive, type Expression, type ScreenCue, type ScreenProgram } from "./drive";
 import { FaceScreen } from "./face";
 import type { Ghost } from "./ghost";
+import { Repulsors } from "./repulsor";
 import { AXLE_DROP } from "./wheel";
 
 const GREETING = `HI, I'M ${signatureBot.name.toUpperCase()}!`;
@@ -55,7 +56,7 @@ const put = <T extends object>(target: T | null | undefined, props: Partial<T>) 
 
 /** Soft night-city reflections for the shell: dark sky, neon strips, a warm street. */
 let envCache: THREE.Texture | null = null;
-function cityEnv() {
+export function cityEnv() {
   if (envCache) return envCache;
   const c = document.createElement("canvas");
   c.width = 512;
@@ -294,6 +295,10 @@ export function BotModel({
       },
     };
   }, [gltf, face, vu, env, envIntensity, shadows, ghost]);
+
+  // hand repulsors (the Loop line's lift)
+  const jets = useMemo(() => new Repulsors(), []);
+  useEffect(() => () => jets.dispose(), [jets]);
 
   // a held prop rides on the hand node
   useEffect(() => attachHeld(held, held?.hand === 0 ? rig.handL?.o : rig.handR?.o), [held, rig]);
@@ -588,7 +593,7 @@ export function BotModel({
       floorRef.current.scale.setScalar(1 + air * 1.6);
       put(mats.floor, { opacity: clamp(0.85 - air * 1.4, 0.15, 0.85) });
     }
-    if (lightRef.current) lightRef.current.intensity = (0.15 + Math.min(d.speed, 20) * 0.01) * on;
+    if (lightRef.current) lightRef.current.intensity = (0.15 + Math.min(d.speed, 20) * 0.01) * on + d.thrust * 3.5;
 
     // ---------------- self-assembly: parts fly in from the dark and snap home ----------------
     const asm = d.pose.assemble;
@@ -644,11 +649,13 @@ export function BotModel({
       );
     }
     b.lastVh = d.vh;
+    if (outer) jets.update([rig.handL?.o, rig.handR?.o], outer, d.thrust, t);
   });
 
   return (
     <group ref={outerRef}>
       <primitive object={rig.cable.mesh} castShadow={shadows} />
+      <primitive object={jets.group} />
       <group ref={tiltRef} position={[0, -AXLE_DROP, 0]}>
         <group ref={modelRef} position={[0, AXLE_DROP, 0]}>
           <group rotation={[0, Math.PI / 2, 0]}>

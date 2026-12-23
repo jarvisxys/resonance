@@ -76,6 +76,14 @@
   outline-offset: 2px;
 }
 
+/* "Next stop" while the train is still moving */
+.option:disabled {
+  opacity: 0.45;
+  cursor: default;
+  border-color: rgb(238 234 227 / 0.3);
+  background: rgb(7 8 12 / 0.5);
+}
+
 .primary {
   border-color: var(--c-signal-orange);
 }

@@ -38,7 +38,7 @@ export function Hud({ reducedMotion }: { reducedMotion: boolean }) {
 
   const go = (i: number) => {
     setOpen(false);
-    leaveTour(); // a Take-me-to always hands Lyra to the visitor (off the train, out of the intro)
+    leaveTour({ fly: false }); // a Take-me-to always hands Lyra to the visitor (off the train, out of the intro)
     takeMeTo(i, reducedMotion);
   };
 

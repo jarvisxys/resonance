@@ -2,39 +2,50 @@
 
 import { useEffect } from "react";
 import { districts } from "@/content";
-import { leaveTour, nextStop, useTour } from "../districts/tour";
-import { useDistrict } from "../districts/tracker";
+import { leaveTour, useTour } from "../districts/tour";
+import { useLine } from "../maglev/lift";
 import styles from "./hero.module.css";
 
-// The Loop line's panel: which stop, what happens there, next stop or get off.
-// Keys: Right arrow, Enter or Space for the next stop; Escape to get off.
+// The guided Loop line ride's panel: which stop, what happens there, and the train's
+// timetable (it runs on the shared clock, so it leaves on its own). "Get off here"
+// works while the doors are open at a stop; "Leave the ride" ends the guided ride and
+// leaves Lyra where she is (aboard, she rides on as a free passenger).
+// Keys: Enter or Space gets off at a stop; Escape leaves the ride.
 
-export function TourPanel({ reducedMotion }: { reducedMotion: boolean }) {
-  const { stop, order } = useTour();
-  const travelling = useDistrict((s) => s.travelling);
+const PHASE_TEXT: Record<string, string> = {
+  toLift: "heading up to the platform",
+  aboard: "on board",
+  alighting: "stepping off",
+};
+
+export function TourPanel() {
+  const { stop, order, phase, board } = useTour();
+  const status = useLine((s) => s.status);
   const i = order[stop];
   const d = districts[i];
-  const last = stop + 1 >= order.length;
+  const stopped = phase === "stopped";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "ArrowRight" || e.code === "Enter" || e.code === "Space") {
+      if (e.code === "Enter" || e.code === "Space") {
+        if (useTour.getState().phase !== "stopped") return;
         e.preventDefault();
-        nextStop(reducedMotion);
+        leaveTour();
       } else if (e.code === "Escape") {
         leaveTour();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [reducedMotion]);
+  }, []);
 
   if (!d) return null;
+  const detail = PHASE_TEXT[phase] ?? status ?? "";
   return (
     <nav className={styles.tour} aria-label="Loop line">
       <p className={styles.kicker}>
         Loop line · stop {String(stop + 1).padStart(2, "0")} / {String(order.length).padStart(2, "0")}
-        {travelling !== null && <span className={styles.moving}> · arriving</span>}
+        {detail && <span className={styles.moving}> · {phase === "boarding" ? `at ${districts[board].name} · ${detail}` : detail}</span>}
       </p>
       <h2 className={styles.stopName}>{d.name}</h2>
       <p className={styles.stopHolds}>{d.holds}</p>
@@ -42,13 +53,13 @@ export function TourPanel({ reducedMotion }: { reducedMotion: boolean }) {
         {d.moment}
       </p>
       <div className={styles.tourActions}>
-        <button type="button" className={`${styles.option} ${styles.primary}`} onClick={() => nextStop(reducedMotion)}>
-          <span className={styles.label}>{last ? "Finish the loop" : "Next stop"}</span>
-          {!last && <span className={styles.desc}>{districts[order[stop + 1]].name}</span>}
-        </button>
-        <button type="button" className={styles.option} onClick={() => leaveTour()}>
+        <button type="button" className={`${styles.option} ${styles.primary}`} onClick={() => leaveTour()} disabled={!stopped}>
           <span className={styles.label}>Get off here</span>
-          <span className={styles.desc}>and explore</span>
+          <span className={styles.desc}>{stopped ? `and explore ${d.name}` : "when the doors open"}</span>
+        </button>
+        <button type="button" className={styles.option} onClick={() => leaveTour({ fly: false })}>
+          <span className={styles.label}>Leave the ride</span>
+          <span className={styles.desc}>stay where you are</span>
         </button>
       </div>
     </nav>

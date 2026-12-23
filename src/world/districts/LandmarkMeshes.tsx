@@ -27,7 +27,8 @@ const FLOOD = {
   plant: { base: 0.05, foot: 0.18, reach: 4 },
 };
 
-function makeMaterials(reducedMotion: boolean) {
+/** The shared materials for role-merged geometry (landmarks, the Loop line). */
+export function makeMaterials(reducedMotion: boolean) {
   const solid = (roughness: number, metalness: number, flood: (typeof FLOOD)["ceramic"]) => {
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness, metalness });
     const height = float(RADIUS).sub(length(positionWorld.xy)); // metres above the floor
@@ -84,7 +85,7 @@ function buildLocal(parts: Part[], accent: string) {
 
 const ORDER: Partial<Record<Role, number>> = { glass: 2, holo: 3 };
 
-function RoleMeshes({ geos, mats }: { geos: Map<Role, THREE.BufferGeometry>; mats: Record<Role, THREE.Material> }) {
+export function RoleMeshes({ geos, mats }: { geos: Map<Role, THREE.BufferGeometry>; mats: Record<Role, THREE.Material> }) {
   return (
     <>
       {[...geos].map(([role, g]) => (

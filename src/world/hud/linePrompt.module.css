@@ -1,0 +1,99 @@
+/* The Loop line's cue: a thin-ruled pill over the controls hint, in the HUD's mono type. */
+
+.wrap {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(104px, 15vh, 140px);
+  z-index: 3;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-ceramic);
+  pointer-events: none;
+  animation: rise 0.35s ease-out both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.prompt {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  padding: 9px 16px 9px 9px;
+  background: linear-gradient(90deg, rgb(111 227 242 / 0.14), rgb(7 8 12 / 0.55) 40%);
+  border: 1px solid rgb(111 227 242 / 0.55);
+  box-shadow: 0 0 24px rgb(111 227 242 / 0.18);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.prompt:hover,
+.prompt:focus-visible {
+  border-color: var(--c-ion-cyan);
+  box-shadow: 0 0 32px rgb(111 227 242 / 0.32);
+  outline: none;
+}
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  font: inherit;
+  color: var(--c-deep-space, #07080c);
+  background: var(--c-ion-cyan);
+}
+
+.where {
+  color: var(--c-ion-cyan);
+}
+
+.status {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgb(7 8 12 / 0.5);
+  border-left: 2px solid var(--c-ion-cyan);
+}
+
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-ion-cyan);
+  box-shadow: 0 0 8px var(--c-ion-cyan);
+}
+
+@media (hover: none) {
+  .key {
+    display: none;
+  }
+  .prompt {
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    animation: none;
+  }
+}
