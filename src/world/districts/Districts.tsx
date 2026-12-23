@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
+import { stepBeat } from "../audio/beat";
 import { probe } from "../probe/physics";
-import { HeroHologram } from "../hero/HeroHologram";
+import { HeroFigure } from "../hero/HeroFigure";
+import { chosenFigure } from "../hero/heroFigures";
 import { LandmarkMeshes } from "./LandmarkMeshes";
 import { RoadDisplay } from "./RoadDisplay";
 import { trackDistrict } from "./tracker";
@@ -11,12 +14,16 @@ import { trackDistrict } from "./tracker";
 // tracker that tells the HUD where the Probe is.
 
 export function Districts({ reducedMotion }: { reducedMotion: boolean }) {
-  useFrame(() => trackDistrict(probe.s));
+  const figure = useMemo(() => chosenFigure(), []);
+  useFrame((state, dt) => {
+    trackDistrict(probe.s);
+    stepBeat(dt, state.clock.elapsedTime);
+  });
   return (
     <>
       <LandmarkMeshes reducedMotion={reducedMotion} />
       <RoadDisplay reducedMotion={reducedMotion} />
-      <HeroHologram reducedMotion={reducedMotion} />
+      <HeroFigure id={figure} reducedMotion={reducedMotion} />
     </>
   );
 }

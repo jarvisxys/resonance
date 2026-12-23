@@ -12,5 +12,16 @@
       "models/loader-synth.glb",
       "models/loader-torch.glb"
     ]
+  },
+  {
+    "asset": "Hologram figures: character and motion capture clips from Mixamo, converted to point clouds for this site",
+    "author": "Adobe Mixamo",
+    "source": "Mixamo (royalty-free under Adobe's terms; not redistributed as standalone files)",
+    "url": "https://www.mixamo.com",
+    "licence": "Standard",
+    "files": [
+      "models/holo-myth.glb",
+      "models/holo-dancer.glb"
+    ]
   }
 ]

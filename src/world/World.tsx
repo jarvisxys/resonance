@@ -31,7 +31,10 @@ const dprFor = (tier: Tier) => {
   return tier === "high" ? Math.min(device, 1.25) : tier === "medium" ? 1 : 0.8;
 };
 
-type Compiles = { compileAsync?: (scene: unknown, camera: unknown) => Promise<void> };
+type Compiles = {
+  compileAsync?: (scene: unknown, camera: unknown) => Promise<void>;
+  setRenderTarget?: (target: null) => void;
+};
 
 /**
  * Inside the city's Suspense, so it runs once everything is loaded: compiles the city's
@@ -43,6 +46,9 @@ function ReadySignal() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     let live = true;
+    // compile for the canvas, not for whatever target the post pipeline last left bound
+    // (that left the depth format undefined now and then: "Async render pipeline creation failed")
+    gl.setRenderTarget?.(null);
     Promise.resolve(gl.compileAsync?.(scene, camera))
       .catch(() => {})
       .then(() => {

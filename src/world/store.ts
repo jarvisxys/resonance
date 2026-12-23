@@ -39,3 +39,6 @@ export const useWorld = create<WorldState>()((set) => ({
 }));
 
 export const TIERS: Tier[] = ["low", "medium", "high"];
+
+// dev-only: `window.__world.getState().setTier("low")` to test tier changes by hand
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") Object.assign(window, { __world: useWorld });
