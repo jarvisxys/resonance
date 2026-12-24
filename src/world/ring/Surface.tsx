@@ -8,6 +8,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { floorCut } from "../maglev/structure";
 import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./textures";
+import { getLayout } from "./layout";
+import { makeFloorMaterial } from "../look/floor";
 
 const SEGMENTS = 900; // ~2.2 m per segment along the ring
 
@@ -76,16 +78,13 @@ export function Surface() {
     return { floor, streetEdges, windowRail, wall };
   }, []);
 
+  // the wet street (look/floor.ts)
+  const floor = useMemo(() => makeFloorMaterial(tex, getLayout()), [tex]);
+  useEffect(() => () => floor.dispose(), [floor]);
+
   const mats = useMemo(
     () => ({
-      floor: new THREE.MeshStandardMaterial({
-        map: tex.floor.map,
-        emissiveMap: tex.floor.emissive,
-        emissive: new THREE.Color(1, 1, 1),
-        emissiveIntensity: 1.4,
-        roughness: 0.32,
-        metalness: 0.4,
-      }),
+      floor: floor.material,
       cyanLine: new THREE.MeshBasicMaterial({
         color: new THREE.Color(colors.ionCyan).multiplyScalar(2.4),
         side: THREE.DoubleSide,
@@ -97,7 +96,7 @@ export function Surface() {
         emissiveIntensity: 1.6,
       }),
     }),
-    [tex],
+    [tex, floor],
   );
 
   useEffect(

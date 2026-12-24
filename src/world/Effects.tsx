@@ -3,20 +3,113 @@
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
-import { pass, renderOutput } from "three/tsl";
+import {
+  Fn,
+  float,
+  hash,
+  length,
+  mix,
+  metalness,
+  mrt,
+  normalView,
+  roughness,
+  output,
+  pass,
+  renderOutput,
+  screenCoordinate,
+  screenUV,
+  smoothstep,
+  time,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
+import { ssr } from "three/addons/tsl/display/SSRNode.js";
 import { useLoad } from "./load";
 import { loaderStage } from "./loader/stage";
-import { useWorld } from "./store";
+import { LOOK } from "./look/look";
+import { cityWarm } from "./look/warm";
+import { useWorld, type Tier } from "./store";
 
-// Takes over R3F's render loop (priority 1). Bloom only picks up the bright
-// emissive surfaces (signs, window lights, eye), per the "bloom only on emissive" rule.
-// Until the loader hands over, it draws the loader's own scene instead of the city
-// (and nothing at all while the HUD still covers the canvas).
-// The pipeline is built once; quality tiers only resize the bloom or bypass it,
-// so a tier change never recompiles shaders mid-flight.
+// Takes over R3F's render loop (priority 1). Until the loader hands over, it draws the
+// loader's own scene instead of the city (and nothing while the HUD still covers the canvas).
+//
+// The city pipeline (phase 3):
+//   scene pass with extra outputs: view normals, and (metalness, roughness); only the wet
+//     floor is metallic (look/floor.ts), so it is the only surface that reflects
+//   SSR (high tier): reflections traced only where the floor is wet, blurred by roughness
+//   bloom on the bright emissive surfaces only ("bloom only on emissive")
+//   grade: tone map, then a lift in the shadows, a little colour split toward the
+//     corners, a soft vignette and moving film grain
+// One pipeline per tier, built when first needed, so a tier change never recompiles mid-flight.
 // Pages without the loader (the studio) pass `loader={false}` to draw their scene straight away.
+
+const toVec3 = (hex: string) => vec3(...new THREE.Color(hex).toArray());
+
+function grade(input: THREE.Node<"vec4">) {
+  return Fn(() => {
+    const g = LOOK.grade;
+    const c = input.rgb.toVar();
+    // shadows lifted toward a cool near-black, highlights untouched
+    c.assign(mix(toVec3(g.lift), vec3(1), c).max(c));
+    // vignette
+    const fromCentre = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
+    c.mulAssign(float(1).sub(smoothstep(0.35, 0.95, fromCentre).mul(g.vignette)));
+    // film grain, finer than a pixel pattern and moving every frame
+    const px = screenCoordinate.xy.floor();
+    const n = hash(px.x.add(px.y.mul(4099)).add(time.mul(60).floor().mul(7919))).sub(0.5);
+    c.addAssign(n.mul(g.grain).mul(c.length().mul(0.6).add(0.4)));
+    return vec4(c, 1);
+  })();
+}
+
+function cityPipeline(gl: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, withSSR: boolean) {
+  const rp = new THREE.RenderPipeline(gl);
+  const scenePass = pass(scene, camera);
+  if (withSSR) {
+    scenePass.setMRT(
+      mrt({
+        output,
+        normal: vec4(normalView, 1),
+        // (metalness, roughness): only the wet floor is metallic (look/floor.ts), so SSR
+        // traces nothing else; non-PBR materials leave both at zero
+        wet: vec2(metalness, roughness),
+      }),
+    );
+  }
+  const color = scenePass.getTextureNode("output");
+  // colour split toward the corners: the scene is re-sampled red-out, blue-in
+  const ab = uniform(LOOK.grade.aberration);
+  const dir = screenUV.sub(0.5);
+  const reach = dir.length().mul(2).pow(2).mul(ab);
+  const split = (o: number) => color.sample(screenUV.add(dir.normalize().mul(reach.mul(o))));
+  let lit: THREE.Node<"vec4"> = vec4(split(1).r, color.g, split(-1).b, 1);
+  let reflections: ReturnType<typeof ssr> | null = null;
+  if (withSSR) {
+    const wet = scenePass.getTextureNode("wet");
+    const s = LOOK.ssr;
+    reflections = ssr(color, scenePass.getTextureNode("depth"), scenePass.getTextureNode("normal") as unknown as THREE.Node<"vec3">, {
+      metalnessNode: wet.x,
+      roughnessNode: wet.y,
+      camera,
+    });
+    reflections.resolutionScale = s.scale;
+    reflections.maxDistance.value = s.maxDistance;
+    reflections.thickness.value = s.thickness;
+    reflections.quality.value = s.quality;
+    reflections.screenEdgeFade.value = s.edgeFade;
+    reflections.intensity.value = s.strength;
+    // weighted by the surface's own reflectivity: puddles mirror, damp stone only sheens
+    lit = vec4(lit.rgb.add(reflections.rgb.mul(wet.x)), 1);
+  }
+  const glow = bloom(lit, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+  rp.outputColorTransform = false;
+  rp.outputNode = fxaa(grade(renderOutput(lit.add(glow))));
+  return { pipeline: rp, glow, reflections, scenePass };
+}
 
 export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}) {
   const gl = useThree((s) => s.gl) as unknown as THREE.WebGPURenderer;
@@ -24,16 +117,18 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
   const camera = useThree((s) => s.camera);
   const tier = useWorld((s) => s.tier);
 
-  const { pipeline, glow } = useMemo(() => {
-    const rp = new THREE.RenderPipeline(gl);
-    const scenePass = pass(scene, camera);
-    const color = scenePass.getTextureNode("output");
-    const g = bloom(color, 0.5, 0.4, 0.85);
-    // FXAA instead of MSAA: much cheaper on integrated GPUs. It needs sRGB input,
-    // so tone mapping + colour space happen first via renderOutput().
-    rp.outputColorTransform = false;
-    rp.outputNode = fxaa(renderOutput(color.add(g)));
-    return { pipeline: rp, glow: g };
+  // built lazily per tier: high = with SSR, medium = without
+  const city = useMemo(() => {
+    const built: Partial<Record<Tier, ReturnType<typeof cityPipeline>>> = {};
+    return {
+      get(t: Tier) {
+        const key = t === "high" ? "high" : "medium";
+        return (built[key] ??= cityPipeline(gl, scene, camera, key === "high" && LOOK.ssr.enabled));
+      },
+      dispose() {
+        Object.values(built).forEach((b) => b?.pipeline.dispose());
+      },
+    };
   }, [gl, scene, camera]);
 
   // the loader scene: darker, so its lamps and LEDs bloom a little wider
@@ -48,18 +143,36 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
   }, [gl]);
 
   useEffect(() => {
-    glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
+    if (tier !== "low") city.get(tier).glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
     loader.glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
-  }, [glow, loader, tier]);
+  }, [city, loader, tier]);
 
-  useEffect(() => () => pipeline.dispose(), [pipeline]);
+  // compile the city for the pass that will draw it (low tier draws to the canvas itself)
+  useEffect(() => {
+    cityWarm.run = () => {
+      if (tier === "low") return gl.compileAsync(scene, camera);
+      const { scenePass } = city.get(tier);
+      // set as in the pass's own setup(), so the warmed pipelines match the drawn ones
+      scenePass.renderTarget.texture.type = gl.getOutputBufferType();
+      return scenePass.compileAsync(gl);
+    };
+    return () => {
+      cityWarm.run = null;
+    };
+  }, [city, gl, scene, camera, tier]);
+
+  useEffect(() => () => city.dispose(), [city]);
   useEffect(() => () => loader.pipeline.dispose(), [loader]);
 
   useFrame(() => {
+    // a shader warm-up still in flight (look/warm.ts) leaves its pass's target and extra
+    // outputs bound between its steps; every frame starts from the canvas
+    gl.setRenderTarget(null);
+    gl.setMRT(null);
     const load = useLoad.getState();
     if (!withLoader || load.stage === "world") {
       if (tier === "low") gl.render(scene, camera);
-      else pipeline.render();
+      else city.get(tier).pipeline.render();
     } else if (load.sceneReady) {
       if (tier === "low") gl.render(loaderStage.scene, loaderStage.camera);
       else loader.pipeline.render();

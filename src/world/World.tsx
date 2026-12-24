@@ -19,13 +19,15 @@ import { LinePrompt } from "./hud/LinePrompt";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
+import { CityAir } from "./look/CityAir";
+import { Space } from "./look/Space";
+import { cityWarm } from "./look/warm";
+import { Motes } from "./look/Motes";
 import { Surface } from "./ring/Surface";
 import { TIERS, pinnedTier, useWorld, type Tier } from "./store";
 import styles from "./world.module.css";
 
 markLoad("module");
-
-const FOG = new THREE.Color(colors.deepSpace).lerp(new THREE.Color(colors.hazeLilac), 0.11);
 
 const dprFor = (tier: Tier) => {
   const device = typeof window === "undefined" ? 1 : window.devicePixelRatio;
@@ -36,6 +38,7 @@ const dprFor = (tier: Tier) => {
 type Compiles = {
   compileAsync?: (scene: unknown, camera: unknown) => Promise<void>;
   setRenderTarget?: (target: null) => void;
+  setMRT?: (mrt: null) => void;
 };
 
 /**
@@ -51,7 +54,8 @@ function ReadySignal() {
     // compile for the canvas, not for whatever target the post pipeline last left bound
     // (that left the depth format undefined now and then: "Async render pipeline creation failed")
     gl.setRenderTarget?.(null);
-    Promise.resolve(gl.compileAsync?.(scene, camera))
+    gl.setMRT?.(null);
+    Promise.resolve(cityWarm.run ? cityWarm.run() : gl.compileAsync?.(scene, camera))
       .catch(() => {})
       .then(() => {
         if (live) markLoad("frames");
@@ -131,9 +135,12 @@ export default function World() {
       >
         {!pinned && <PerformanceMonitor onDecline={() => step(-1)} onIncline={() => step(1)} flipflops={3} />}
         <color attach="background" args={[colors.deepSpace]} />
-        <fog attach="fog" args={[FOG, 70, 1150]} />
+        <CityAir />
+        <Space />
+        <Motes reducedMotion={reducedMotion} />
         <hemisphereLight args={[colors.hazeLilac, colors.deepSpace, 0.55]} />
-        <directionalLight position={[120, 260, -400]} intensity={0.9} color={colors.ceramic} />
+        {/* no sun light at night: the city is lit by its own signs and windows (the sun lights
+            Earth in its shader, look/Space.tsx); the day cycle brings sunlight back later */}
         {/* one boundary: the loader only hands over once the city and the Probe are both in */}
         <Suspense fallback={null}>
           <Surface />

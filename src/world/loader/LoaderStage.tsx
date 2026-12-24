@@ -37,6 +37,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 type Compiles = {
   compileAsync?: (scene: unknown, camera: unknown) => Promise<void>;
   setRenderTarget?: (target: null) => void;
+  setMRT?: (mrt: null) => void;
 };
 
 /** Inside the scene's Suspense: everything is loaded; compile, then let the HUD reveal it. */
@@ -44,7 +45,8 @@ function Ready() {
   const gl = useThree((s) => s.gl) as unknown as Compiles;
   useEffect(() => {
     let live = true;
-    gl.setRenderTarget?.(null); // compile for the canvas (see World.tsx ReadySignal)
+    gl.setRenderTarget?.(null);
+    gl.setMRT?.(null); // compile for the canvas (see World.tsx ReadySignal)
     Promise.resolve(gl.compileAsync?.(loaderStage.scene, loaderStage.camera))
       .catch(() => {})
       .then(() => {

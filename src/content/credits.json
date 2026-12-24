@@ -27,5 +27,16 @@
       "models/holo-myth.glb",
       "models/holo-dancer.glb"
     ]
+  },
+  {
+    "asset": "Earth surface, clouds, night lights and ocean mask (based on NASA imagery), resized and repacked for the view of Earth beyond the ring",
+    "author": "Solar System Scope",
+    "source": "Solar System Scope textures",
+    "url": "https://www.solarsystemscope.com/textures/",
+    "licence": "CC-BY-4.0",
+    "files": [
+      "textures/earth-day.webp",
+      "textures/earth-data.webp"
+    ]
   }
 ]

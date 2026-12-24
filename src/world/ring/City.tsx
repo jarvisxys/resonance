@@ -6,6 +6,8 @@ import { frameAt } from "./geometry";
 import { getLayout, type Building, type Sign } from "./layout";
 import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, atlasUV, loadCityTextures } from "./textures";
+import { texture } from "three/tsl";
+import { airClear } from "../look/atmosphere";
 
 // The whole city is ~6 draw calls: one merged mesh per facade style, plus holo and
 // screen sign meshes. Geometry is built once from the seeded layout.
@@ -127,14 +129,15 @@ export function City() {
           emissiveIntensity: [1.2, 1.6, 1.7][i],
         }),
     );
-    const holo = new THREE.MeshBasicMaterial({
-      map: tex.signs,
-      color: new THREE.Color().setScalar(1.7),
+    // additive: faded by the air rather than fogged toward its colour (look/atmosphere.ts)
+    const holo = new THREE.MeshBasicNodeMaterial({
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.FrontSide,
+      fog: false,
     });
+    holo.colorNode = texture(tex.signs).rgb.mul(1.7).mul(airClear());
     const screen = new THREE.MeshBasicMaterial({
       map: tex.signs,
       color: new THREE.Color().setScalar(1.35),

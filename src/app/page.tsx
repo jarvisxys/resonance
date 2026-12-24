@@ -21,7 +21,7 @@ export default function Home() {
       </header>
 
       <p className={styles.status} aria-hidden="true">
-        PHASE 2 / districts + ring map
+        PHASE 3 / light + atmosphere
       </p>
     </main>
   );
