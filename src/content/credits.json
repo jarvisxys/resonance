@@ -1,6 +1,6 @@
 [
   {
-    "asset": "Probe (the bot), the four loader scene sets, the Loop line trains and the Watcher hologram figure, modelled in Blender for this site, plus Lyra's portrait from the studio",
+    "asset": "Probe (the bot), the four loader scene sets, the Loop line trains, the Watcher hologram figure, the city's kit buildings (Halo tower, Stack block) and their sign art, lettered in OFL fonts from Google Fonts: DotGothic16, Dela Gothic One, Zen Kaku Gothic New, Tilt Neon, Monoton, Orbitron, Rajdhani, Major Mono Display, modelled in Blender for this site, plus Lyra's portrait from the studio",
     "author": "Aditya Singh",
     "source": "Own work",
     "url": "",
@@ -14,7 +14,15 @@
       "models/maglev-ceramic.glb",
       "models/maglev-glass.glb",
       "models/holo-watcher.glb",
-      "images/lyra.webp"
+      "images/lyra.webp",
+      "models/kit-a.glb",
+      "models/kit-c.glb",
+      "textures/kit/a-lit.webp",
+      "textures/kit/a-emit.webp",
+      "textures/kit/a-albedo.webp",
+      "textures/kit/c-lit.webp",
+      "textures/kit/c-emit.webp",
+      "textures/kit/c-albedo.webp"
     ]
   },
   {
@@ -38,5 +46,21 @@
       "textures/earth-day.webp",
       "textures/earth-data.webp"
     ]
+  },
+  {
+    "asset": "Vending machine (beside the Halo tower's noodle bar), baked into the kit building textures",
+    "author": "A9908244",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/85faa612692e4ec48d6bd9d21484c239",
+    "licence": "CC-BY-4.0",
+    "files": []
+  },
+  {
+    "asset": "Air conditioner outdoor units on the kit buildings, baked into their textures",
+    "author": "l0wpoly",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/cbb20b6c0e0f4312bce9ceb0a6bedcd8",
+    "licence": "CC-BY-4.0",
+    "files": []
   }
 ]

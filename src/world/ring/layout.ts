@@ -1,5 +1,6 @@
 import { districts } from "@/content";
 import { LANDMARKS } from "../districts/landmarks";
+import { kitFootprints } from "../kit/kit";
 import { footprint } from "../districts/parts";
 import { STATION_CLEAR, lineColliders } from "../maglev/structure";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, deltaS, wrapS } from "./geometry";
@@ -101,6 +102,14 @@ function inLandmark(s: number, ls: number, zMin: number, zMax: number) {
   return false;
 }
 
+/** Does a footprint overlap a hand-placed kit building's keep-clear area (kit/kit.ts)? */
+function inKit(clears: Box[], s: number, ls: number, zMin: number, zMax: number) {
+  for (const c of clears) {
+    if (Math.abs(deltaS(c.s, s)) < (c.ls + ls) / 2 && zMax > c.z - c.lz / 2 && zMin < c.z + c.lz / 2) return true;
+  }
+  return false;
+}
+
 function onCrossStreet(s: number, half: number) {
   for (let i = 0; i < districts.length; i++) {
     const border = districtCenter(i) + DISTRICT_LEN / 2;
@@ -115,6 +124,7 @@ export function buildLayout(seed = 1729): Layout {
   const signs: Sign[] = [];
 
   const genericCell = () => r.int(DISTRICT_CELLS, ATLAS_CELLS - 1);
+  const kit = kitFootprints(districtCenter);
 
   for (const row of ROWS) {
     let s = r.range(0, 6);
@@ -132,6 +142,7 @@ export function buildLayout(seed = 1729): Layout {
       const toStreet = row.zMin > 0 ? row.zMin : row.zMax; // the face nearer the street
       const z = row.zMin > 0 ? row.zMin + lz / 2 : row.zMax - lz / 2;
       if (inLandmark(cs, ls, z - lz / 2, z + lz / 2)) continue;
+      if (inKit(kit.clears, cs, ls, z - lz / 2, z + lz / 2)) continue;
       const h = r.range(row.hMin, row.hMax);
       const style = r.pick(row.styles);
       buildings.push({ s: cs, z, ls, lz, h, style, u0: r.int(0, 31), v0: r.int(0, 20) });
@@ -211,6 +222,8 @@ export function buildLayout(seed = 1729): Layout {
       if (f) colliders.push({ s: wrapS(districtCenter(i) + f.ds), z: f.z, ls: f.ls, lz: f.lz, h: f.h });
     }
   });
+  // hand-placed kit buildings (kit/kit.ts)
+  for (const b of kit.boxes) colliders.push({ ...b, s: wrapS(b.s) });
   // the Loop line's pylons, platform legs and lift towers
   for (const c of lineColliders()) colliders.push({ ...c, s: wrapS(c.s) });
 

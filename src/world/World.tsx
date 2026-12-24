@@ -19,6 +19,7 @@ import { LinePrompt } from "./hud/LinePrompt";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
+import { KitBuildings } from "./kit/KitBuildings";
 import { CityAir } from "./look/CityAir";
 import { Space } from "./look/Space";
 import { cityWarm } from "./look/warm";
@@ -145,6 +146,7 @@ export default function World() {
         <Suspense fallback={null}>
           <Surface />
           <City />
+          <KitBuildings />
           <Districts reducedMotion={reducedMotion} />
           <Maglev reducedMotion={reducedMotion} />
           <Probe reducedMotion={reducedMotion} />
