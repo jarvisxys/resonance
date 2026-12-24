@@ -13,6 +13,7 @@ import { takeCues, takeEvents, type BotDrive, type Expression, type ScreenCue, t
 import { FaceScreen } from "./face";
 import type { Ghost } from "./ghost";
 import { Repulsors } from "./repulsor";
+import { makeDecal } from "./decal";
 import { AXLE_DROP } from "./wheel";
 
 const GREETING = `HI, I'M ${signatureBot.name.toUpperCase()}!`;
@@ -296,6 +297,20 @@ export function BotModel({
     };
   }, [gltf, face, vu, env, envIntensity, shadows, ghost]);
 
+  // the callsign on her back (decal.ts)
+  // It is not ghosted with the shell: the name stays on the hairline mesh while her shell
+  // dissolves, then fades out with the mesh (DECAL_GHOST in decal.ts).
+  const decal = useMemo(() => makeDecal(), []);
+  useEffect(() => {
+    const body = rig.body?.o;
+    if (!body) return;
+    body.add(decal.mesh);
+    return () => {
+      body.remove(decal.mesh);
+    };
+  }, [rig, decal]);
+  useEffect(() => () => decal.dispose(), [decal]);
+
   // hand repulsors (the Loop line's lift)
   const jets = useMemo(() => new Repulsors(), []);
   useEffect(() => () => jets.dispose(), [jets]);
@@ -363,6 +378,7 @@ export function BotModel({
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
+    decal.fade(ghost ? ghost.amount.value : 0);
     const d = drive.current;
     const b = st.current;
     const t = state.clock.elapsedTime;

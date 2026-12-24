@@ -7,9 +7,12 @@ import type { CloudStyle } from "../holo/PointCloudHologram";
 //   myth:   the "LIKE" reference, a white depth-scan figure of points and threads, slow
 //           expressive gestures, forming from her right hand
 //   dancer: the same idea in the city's colours, dancing and pulsing with the beat
+//   watcher: built in Blender from code (scripts/blender/holo_watcher.py): a hooded
+//           figure with a ten-bead halo, eyes and a star of gold light; he points at the
+//           sky, offers the star, holds it to his heart. Builds out of the star.
 
-export type HeroFigureId = "myth" | "dancer";
-export const DEFAULT_FIGURE: HeroFigureId = "myth";
+export type HeroFigureId = "myth" | "dancer" | "watcher";
+export const DEFAULT_FIGURE: HeroFigureId = "watcher"; // myth and dancer stay for reuse: ?hero=myth|dancer
 
 /** Where the figure stands: on the stage's inner disc (districts/landmarks.ts). */
 export const FIGURE_BASE_Y = 1.4;
@@ -73,11 +76,45 @@ export const FIGURES: Record<HeroFigureId, { url: string; meters: boolean; style
       reveal: { from: "RightHand", seconds: 4 },
     },
   },
+  watcher: {
+    url: "/models/holo-watcher.glb",
+    meters: true,
+    style: {
+      // the model's height includes the halo; this puts the hood's top at ~26 m like the others
+      height: 28,
+      points: 110_000,
+      pointSize: 0.058,
+      color: "#9fdcff",
+      color2: "#f2f6ff",
+      intensity: 0.85,
+      rows: { pitch: 0.3, depth: 0, snap: 0.85 },
+      plexus: { local: 6000, localR: 0.03, long: 600, longR: [0.1, 0.3], limb: 340, alpha: 0.045 },
+      density: [
+        { match: /Eye$/, scale: 45 },
+        { match: /Star$/, scale: 9 },
+        { match: /Mote$/, scale: 18 },
+        { match: /(Halo|Orbit)$/, scale: 2.2 },
+        { match: /Hand(Index|Middle|Ring|Pinky|Thumb)\d$/, scale: 2.2 },
+        { match: /Hand$/, scale: 1.6 },
+        { match: /^Cloak/, scale: 0.75 },
+      ],
+      accents: [{ match: /(Eye|Star|Mote)$/, color: "#ffd58a" }],
+      beat: { glow: 0.3, size: 0.12, threads: 0.35 },
+      twinkle: 0.3,
+      clips: [
+        { name: "watcher-sign", loops: 1 },
+        { name: "watcher-offer", loops: 1 },
+        { name: "watcher-still", loops: 1 },
+      ],
+      fade: 1.6,
+      reveal: { from: "LeftHandStar", seconds: 5 },
+    },
+  },
 };
 
 /** Which figure this visit shows (dev / review switch in the URL). */
 export function chosenFigure(): HeroFigureId {
   if (typeof window === "undefined") return DEFAULT_FIGURE;
   const q = new URLSearchParams(window.location.search).get("hero");
-  return q === "dancer" || q === "myth" ? q : DEFAULT_FIGURE;
+  return q === "dancer" || q === "myth" || q === "watcher" ? q : DEFAULT_FIGURE;
 }

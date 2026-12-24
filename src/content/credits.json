@@ -1,6 +1,6 @@
 [
   {
-    "asset": "Probe (the bot), the four loader scene sets and the Loop line trains, modelled in Blender for this site",
+    "asset": "Probe (the bot), the four loader scene sets, the Loop line trains and the Watcher hologram figure, modelled in Blender for this site, plus Lyra's portrait from the studio",
     "author": "Aditya Singh",
     "source": "Own work",
     "url": "",
@@ -12,7 +12,9 @@
       "models/loader-synth.glb",
       "models/loader-torch.glb",
       "models/maglev-ceramic.glb",
-      "models/maglev-glass.glb"
+      "models/maglev-glass.glb",
+      "models/holo-watcher.glb",
+      "images/lyra.webp"
     ]
   },
   {

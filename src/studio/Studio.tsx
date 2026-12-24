@@ -247,7 +247,7 @@ export default function Studio() {
           <Suspense fallback={null}>
             <Rig reducedMotion={reducedMotion} />
           </Suspense>
-          <Effects />
+          <Effects loader={false} />
         </Canvas>
       </div>
 

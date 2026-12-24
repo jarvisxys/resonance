@@ -30,8 +30,10 @@ const CENTRE = 0.38; // Lyra's middle above her origin, where the camera measure
  * would fill the frame, as in a low shot looking up at the towers).
  */
 const GHOST_AT = {
-  near: [3.2, 1.5] as const, // camera distance (m): starts fading, gone (mesh only at ~2.4)
-  lookUp: { dist: [5, 2.6] as const, pitch: [0.12, 0.42] as const, aim: [0.55, 0.22] as const },
+  // camera distance (m): starts fading, gone (mesh only at ~1.6). Late enough that her
+  // callsign on the back can be read first; the camera's closest is 1.0 (CameraDirector)
+  near: [2.2, 1.05] as const,
+  lookUp: { dist: [3.6, 2.0] as const, pitch: [0.12, 0.42] as const, aim: [0.55, 0.22] as const },
   rate: 7, // how fast it follows (1/s)
 };
 const driveRef = { current: probeDrive };

@@ -16,8 +16,9 @@ import { useWorld } from "./store";
 // (and nothing at all while the HUD still covers the canvas).
 // The pipeline is built once; quality tiers only resize the bloom or bypass it,
 // so a tier change never recompiles shaders mid-flight.
+// Pages without the loader (the studio) pass `loader={false}` to draw their scene straight away.
 
-export function Effects() {
+export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}) {
   const gl = useThree((s) => s.gl) as unknown as THREE.WebGPURenderer;
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -56,7 +57,7 @@ export function Effects() {
 
   useFrame(() => {
     const load = useLoad.getState();
-    if (load.stage === "world") {
+    if (!withLoader || load.stage === "world") {
       if (tier === "low") gl.render(scene, camera);
       else pipeline.render();
     } else if (load.sceneReady) {

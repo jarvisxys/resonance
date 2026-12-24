@@ -66,6 +66,8 @@ export type CloudStyle = {
   fade: number;
   /** point density per body part: bone-name pattern -> multiplier (hair soaks up points) */
   density?: { match: RegExp; scale: number }[];
+  /** accent colours per body part: points (and threads) whose main bone matches take this colour */
+  accents?: { match: RegExp; color: THREE.ColorRepresentation }[];
   /** the build: grows outward from this bone over `seconds` */
   reveal: { from: string; seconds: number };
   reducedMotion: boolean;
@@ -309,6 +311,16 @@ export class PointCloudHologram {
       return 1;
     };
     const S = scatter(geo, style.points, 1797, areaScale);
+    // accent colour per point (rgb, and 1 where it applies), from its main bone
+    const accentOf = bones.map((b) => {
+      const a = style.accents?.find((x) => x.match.test(b.name));
+      return a ? new THREE.Color(a.color) : null;
+    });
+    const tint = new Float32Array(S.count * 4);
+    for (let i = 0; i < S.count; i++) {
+      const c = accentOf[S.bone[i]];
+      if (c) tint.set([c.r, c.g, c.b, 1], i * 4);
+    }
     const boneId = (part: string) => bones.findIndex((b) => b.name.endsWith(part));
     const limb = new Set(
       bones.map((b, i) => (/(Hand|ForeArm)/.test(b.name) ? i : -1)).filter((i) => i >= 0),
@@ -370,6 +382,7 @@ export class PointCloudHologram {
       g.setAttribute("cidx", new THREE.InstancedBufferAttribute(S.idx, 4));
       g.setAttribute("cw", new THREE.InstancedBufferAttribute(S.w, 4));
       g.setAttribute("cseed", new THREE.InstancedBufferAttribute(S.seed, 1));
+      g.setAttribute("ctint", new THREE.InstancedBufferAttribute(tint, 4));
       g.instanceCount = S.count;
 
       const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -397,7 +410,8 @@ export class PointCloudHologram {
       const pulse = float(1).add(this.kick.mul(style.beat.glow));
 
       const along = clamp(bind.y.sub(lo).div(bodyH), 0, 1);
-      const col = mix(vec3(c1.r, c1.g, c1.b), vec3(c2.r, c2.g, c2.b), along);
+      const ctint = attribute("ctint", "vec4");
+      const col = mix(mix(vec3(c1.r, c1.g, c1.b), vec3(c2.r, c2.g, c2.b), along), ctint.xyz, ctint.w);
       const dot = clamp(float(1).sub(length(uv().sub(0.5)).mul(2)), 0, 1);
       m.colorNode = col.mul(style.intensity);
       m.opacityNode = dot
@@ -422,7 +436,9 @@ export class PointCloudHologram {
       const idx = new Float32Array(nV * 4);
       const w = new Float32Array(nV * 4);
       const sd = new Float32Array(nV);
+      const lt = new Float32Array(nV * 4);
       pairs.forEach((p, v) => {
+        lt.set(tint.subarray(p * 4, p * 4 + 4), v * 4);
         pos.set(S.pos.subarray(p * 3, p * 3 + 3), v * 3);
         idx.set(S.idx.subarray(p * 4, p * 4 + 4), v * 4);
         w.set(S.w.subarray(p * 4, p * 4 + 4), v * 4);
@@ -433,6 +449,7 @@ export class PointCloudHologram {
       g.setAttribute("lidx", new THREE.BufferAttribute(idx, 4));
       g.setAttribute("lw", new THREE.BufferAttribute(w, 4));
       g.setAttribute("lseed", new THREE.BufferAttribute(sd, 1));
+      g.setAttribute("ltint", new THREE.BufferAttribute(lt, 4));
 
       const m = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       const bind = attribute("position", "vec3");
@@ -442,7 +459,8 @@ export class PointCloudHologram {
       // a few threads flash on each kick
       const flash = step(0.82, seed).mul(this.kick).mul(style.beat.threads);
       const along = clamp(bind.y.sub(lo).div(bodyH), 0, 1);
-      const col = mix(vec3(c1.r, c1.g, c1.b), vec3(c2.r, c2.g, c2.b), along);
+      const ltint = attribute("ltint", "vec4");
+      const col = mix(mix(vec3(c1.r, c1.g, c1.b), vec3(c2.r, c2.g, c2.b), along), ltint.xyz, ltint.w);
       m.colorNode = col.mul(style.intensity);
       m.opacityNode = float(style.plexus.alpha).mul(seed.mul(0.6).add(0.4)).add(flash).mul(shown).mul(this.level);
       this.lines = new THREE.LineSegments(g, m);

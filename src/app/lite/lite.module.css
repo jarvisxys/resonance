@@ -153,6 +153,64 @@
   opacity: 0.68;
 }
 
+/* Lyra, the site's signature bot: a photo plate beside her story */
+.bot {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 1fr;
+  gap: clamp(18px, 4vw, 32px);
+  align-items: start;
+  margin: 4px 0 18px;
+  padding: 14px 0;
+  border-top: 1px solid rgb(23 24 28 / 0.14);
+}
+
+.botImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: var(--c-deep-space);
+}
+
+.botText p {
+  margin: 4px 0 0;
+}
+
+.botCall,
+.botMaker {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.botCall {
+  color: var(--c-signal-orange);
+}
+
+.botName {
+  margin: 2px 0 6px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+.botMaker {
+  margin-top: 12px !important;
+  opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+  .bot {
+    grid-template-columns: 1fr;
+  }
+
+  .botImg {
+    max-width: 260px;
+  }
+}
+
 .meta {
   flex-shrink: 0;
   opacity: 0.7;

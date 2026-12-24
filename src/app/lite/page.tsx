@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   achievements,
@@ -12,6 +13,7 @@ import {
   robots,
   tracks,
 } from "@/content";
+import { signatureBot } from "@/content/probe";
 import styles from "./lite.module.css";
 
 export const metadata: Metadata = {
@@ -122,6 +124,25 @@ export default function Lite() {
         </Section>
 
         <Section n={4} id="robotics" title="Robotics" district="Assembly District">
+          <figure className={styles.bot}>
+            <Image
+              className={styles.botImg}
+              src="/images/lyra.webp"
+              alt={`${signatureBot.name}, a small white robot with a screen face, headphones and a pink bow, balancing on one wheel`}
+              width={640}
+              height={800}
+              sizes="(max-width: 600px) 40vw, 220px"
+            />
+            <figcaption className={styles.botText}>
+              <p className={styles.botCall}>{signatureBot.callsign}</p>
+              <h3 className={styles.botName}>{signatureBot.name}</h3>
+              <p className={styles.sub}>{signatureBot.meaning}</p>
+              {signatureBot.story.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+              <p className={styles.botMaker}>{signatureBot.maker}</p>
+            </figcaption>
+          </figure>
           {robots.map((r) => (
             <article key={r.mark} className={styles.item}>
               <div className={styles.row}>
