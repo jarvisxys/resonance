@@ -1,7 +1,7 @@
 import { districts } from "@/content";
 import cityPlan from "@/content/cityPlan.json";
 import { LANDMARKS } from "../districts/landmarks";
-import { kitFootprints } from "../kit/kit";
+import { KIT_CRAFTED, kitFootprints } from "../kit/kit";
 import { footprint } from "../districts/parts";
 import { STATION_CLEAR, lineColliders } from "../maglev/structure";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, deltaS, wrapS } from "./geometry";
@@ -179,6 +179,7 @@ export function buildLayout(seed = 1729): Layout {
   };
 
   PLAN.forEach((district, di) => {
+    if (KIT_CRAFTED.includes(di)) return; // every building there is a hand-placed kit piece
     const c = districtCenter(di);
     for (const zone of district.zones) {
       const fill = FILL[zone.kind];

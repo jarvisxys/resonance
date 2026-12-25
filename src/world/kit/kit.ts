@@ -11,7 +11,7 @@
 // Local frame of a model (metres): x along the street, y up, z across; the street front
 // faces -z. On the tall side (+z) a model sits as is; `flip` turns it round for the window side.
 
-export type KitKey = "A" | "C" | "H";
+export type KitKey = "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -72,7 +72,64 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-34, 34], z: [26, 60] },
   },
+  // D "Neon walk-up": shops under a lit canopy, dense windows, cut corner with a blade,
+  // a screen bay, set-back planted top, rooftop billboard. a: 6 floors, b: 9.
+  Da: {
+    name: "Neon walk-up (6 floors)",
+    ...files("da"),
+    boxes: [{ x: [-7, 7], z: [-6, 6], h: 24.5 }],
+    clear: { x: [-8.5, 8.5], z: [-9, 6.5] },
+  },
+  Db: {
+    name: "Neon walk-up (9 floors)",
+    ...files("db"),
+    boxes: [{ x: [-7, 7], z: [-6, 6], h: 34 }],
+    clear: { x: [-8.5, 8.5], z: [-9, 6.5] },
+  },
+  // E "Slim fin tower": pale ceramic fins over dark glass, sky lobby, light ring crown,
+  // podium with a wide screen. a: 8 floors (~39 m with the crown), b: 11 (~49 m).
+  Ea: {
+    name: "Fin tower (8 floors)",
+    ...files("ea"),
+    boxes: [
+      { x: [-7.5, 7.5], z: [-6.5, 6.5], h: 9.3 }, // podium
+      { x: [-6, 6], z: [-5.5, 5.5], h: 39 }, // tower and crown
+    ],
+    clear: { x: [-8.5, 8.5], z: [-9, 7.5] },
+  },
+  Eb: {
+    name: "Fin tower (11 floors)",
+    ...files("eb"),
+    boxes: [
+      { x: [-7.5, 7.5], z: [-6.5, 6.5], h: 9.3 },
+      { x: [-6, 6], z: [-5.5, 5.5], h: 49 },
+    ],
+    clear: { x: [-8.5, 8.5], z: [-9, 7.5] },
+  },
+  // M "Night market hall": three frosted barrel vaults, gables to the street, six stalls.
+  M: {
+    name: "Night market hall",
+    ...files("m"),
+    boxes: [{ x: [-17.1, 17.1], z: [-7.5, 7.5], h: 8.8 }],
+    clear: { x: [-18, 18], z: [-10, 8] },
+  },
+  // K "Kiosk": rounded ceramic pod, serving window, lit canopy, roof sign. a tickets, b udon.
+  Ka: {
+    name: "Ticket kiosk",
+    ...files("ka"),
+    boxes: [{ x: [-2.2, 2.2], z: [-1.5, 1.5], h: 3 }],
+    clear: { x: [-2.8, 2.8], z: [-2.8, 1.8] },
+  },
+  Kb: {
+    name: "Udon kiosk",
+    ...files("kb"),
+    boxes: [{ x: [-2.2, 2.2], z: [-1.5, 1.5], h: 3 }],
+    clear: { x: [-2.8, 2.8], z: [-2.8, 1.8] },
+  },
 };
+
+/** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
+export const KIT_CRAFTED: number[] = [0];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -83,6 +140,22 @@ export const KIT_PLACED: KitPlacement[] = [
   // it is out until it has a new place (idea #33).
   { key: "C", district: 0, ds: 52, z: 21 },
   { key: "H", district: 0, ds: 0, z: 0 },
+  // west of the twins: low walk-ups on the street, mid towers behind, stepping up away
+  { key: "Da", district: 0, ds: -42, z: 18.5 },
+  { key: "Db", district: 0, ds: -86, z: 18.5 },
+  { key: "Ea", district: 0, ds: -67, z: 20 },
+  { key: "Ea", district: 0, ds: -46, z: 45 },
+  { key: "Eb", district: 0, ds: -82, z: 47 },
+  // east of the twins: walk-up past Kit C, fin tower and walk-up behind, kept low
+  { key: "Db", district: 0, ds: 86, z: 18.5 },
+  { key: "Ea", district: 0, ds: 58, z: 50 },
+  { key: "Da", district: 0, ds: 85, z: 49 },
+  // window side: the night market west of the forecourt, the kiosk row east
+  { key: "M", district: 0, ds: -50, z: -21, flip: true },
+  { key: "Ka", district: 0, ds: 48, z: -16.5, flip: true },
+  { key: "Kb", district: 0, ds: 58, z: -16.5, flip: true },
+  { key: "Ka", district: 0, ds: 70, z: -16.5, flip: true },
+  { key: "Kb", district: 0, ds: 80, z: -16.5, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
