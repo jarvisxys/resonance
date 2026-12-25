@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useLoader } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { float, mix, normalWorld, positionWorld, texture, vec3 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -10,12 +10,15 @@ import { withMeshopt } from "../gltf";
 import { airClear } from "../look/atmosphere";
 import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
-import { KIT_LOOK, KIT_PLACED, KIT_TYPES, type KitKey } from "./kit";
+import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
 // body is an unlit material: baked light + albedo x the city's sky fill + decoded glow.
 // Neon sign faces are a second, additive material. One geometry per type, shared by
-// every copy, so more copies cost draw calls but no download.
+// every copy, so more copies cost draw calls but no download. A node named `*_spin`
+// (the Halo's inner light band) keeps its GLB transform and turns about its local z.
+
+type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; order: number; local: THREE.Matrix4; spin: boolean };
 
 const KEYS = [...new Set(KIT_PLACED.map((p) => p.key))] as KitKey[];
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
@@ -51,7 +54,7 @@ function KitModels() {
   const texes = useLoader(THREE.TextureLoader, t.flatMap((x) => [x.lit, x.emit, x.albedo]));
 
   const parts = useMemo(() => {
-    const byKey = new Map<KitKey, { geo: THREE.BufferGeometry; mat: THREE.Material; order: number }[]>();
+    const byKey = new Map<KitKey, Part[]>();
     KEYS.forEach((k, i) => {
       const [lit, emit, albedo] = texes.slice(i * 3, i * 3 + 3);
       for (const tx of [lit, emit, albedo]) {
@@ -61,12 +64,22 @@ function KitModels() {
         tx.needsUpdate = true;
       }
       const { body, sign } = makeMaterials(lit, emit, albedo);
-      const list: { geo: THREE.BufferGeometry; mat: THREE.Material; order: number }[] = [];
-      gltfs[i].scene.traverse((o) => {
+      const list: Part[] = [];
+      const scene = gltfs[i].scene;
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         const glowFaces = (mesh.material as THREE.Material).name === "glow";
-        list.push({ geo: mesh.geometry, mat: glowFaces ? sign : body, order: glowFaces ? 2 : 0 });
+        // a multi-material node loads as a group of meshes: the name sits on the parent
+        const spin = /_spin/.test(mesh.name) || /_spin/.test(mesh.parent?.name ?? "");
+        list.push({
+          geo: mesh.geometry,
+          mat: glowFaces ? sign : body,
+          order: glowFaces ? 2 : 0,
+          local: mesh.matrixWorld.clone(),
+          spin,
+        });
       });
       byKey.set(k, list);
     });
@@ -94,12 +107,45 @@ function KitModels() {
     <group>
       {placed.map((p, i) => (
         <group key={i} matrix={p.matrix} matrixAutoUpdate={false}>
-          {parts.get(p.key)!.map((part, j) => (
-            <mesh key={j} geometry={part.geo} material={part.mat} renderOrder={part.order} />
-          ))}
+          {parts.get(p.key)!.map((part, j) =>
+            part.spin ? (
+              <Spinner key={j} part={part} />
+            ) : (
+              <mesh
+                key={j}
+                geometry={part.geo}
+                material={part.mat}
+                renderOrder={part.order}
+                matrix={part.local}
+                matrixAutoUpdate={false}
+              />
+            ),
+          )}
         </group>
       ))}
     </group>
+  );
+}
+
+/** A part that turns slowly about its own z axis (set in Blender as the ring's axis). */
+function Spinner({ part }: { part: Part }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const turn = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    m.matrix.multiplyMatrices(part.local, turn.makeRotationZ(clock.elapsedTime * KIT_SPIN.radPerS));
+    m.matrixWorldNeedsUpdate = true;
+  });
+  return (
+    <mesh
+      ref={ref}
+      geometry={part.geo}
+      material={part.mat}
+      renderOrder={part.order}
+      matrix={part.local}
+      matrixAutoUpdate={false}
+    />
   );
 }
 

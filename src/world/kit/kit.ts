@@ -11,7 +11,7 @@
 // Local frame of a model (metres): x along the street, y up, z across; the street front
 // faces -z. On the tall side (+z) a model sits as is; `flip` turns it round for the window side.
 
-export type KitKey = "A" | "C";
+export type KitKey = "A" | "C" | "H";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -60,6 +60,18 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-10.5, 18.5], z: [-13, 7.5] },
   },
+  // Docking Hub signature (idea #27): twin gate towers that lean together, holding the
+  // Halo ring in front of the docking lift so the hologram's head sits inside it. Modelled
+  // in hub coordinates (origin = hub centre, z = across), so it is placed at ds 0, z 0.
+  H: {
+    name: "Twin towers and Halo",
+    ...files("h"),
+    boxes: [
+      { x: [-28, -16], z: [34, 54], h: 131 }, // west tower (the taller)
+      { x: [16, 28], z: [34, 54], h: 123 }, // east tower
+    ],
+    clear: { x: [-34, 34], z: [26, 60] },
+  },
 };
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
@@ -67,10 +79,14 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
 export type KitPlacement = { key: KitKey; district: number; ds: number; z: number; flip?: boolean };
 
 export const KIT_PLACED: KitPlacement[] = [
-  // Docking Hub, either side of the hero stage, so the arrival shot passes both
-  { key: "A", district: 0, ds: -42, z: 21 },
+  // Docking Hub. The tall A stood at ds -42 beside the twins and drew the eye from them;
+  // it is out until it has a new place (idea #33).
   { key: "C", district: 0, ds: 52, z: 21 },
+  { key: "H", district: 0, ds: 0, z: 0 },
 ];
+
+/** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
+export const KIT_SPIN = { radPerS: 0.06 };
 
 /** How the baked atlases are mixed on screen (tune here). */
 export const KIT_LOOK = {
