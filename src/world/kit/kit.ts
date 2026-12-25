@@ -11,7 +11,9 @@
 // Local frame of a model (metres): x along the street, y up, z across; the street front
 // faces -z. On the tall side (+z) a model sits as is; `flip` turns it round for the window side.
 
-export type KitKey = "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S";
+export type KitKey =
+  | "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S"
+  | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -137,7 +139,71 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-12, 12], z: [-11.5, 9] },
   },
+  // ---------------------------------------------------------------- Origin Quarters (warm, lived-in)
+  // W "Origin walk-up": family shop under an awning, flats with balconies and washing, an open
+  // steel stair up the -x side, roof garden / solar / laundry. a 3 floors over the shop (bakery),
+  // b 4 (books & tea), c 5 (florist, bathhouse blade), d 4 (izakaya).
+  Wa: walkUp("wa", "Walk-up, bakery (3 floors)", 14.1),
+  Wb: walkUp("wb", "Walk-up, books & tea (4 floors)", 17.1),
+  Wc: walkUp("wc", "Walk-up, florist (5 floors)", 20.1),
+  Wd: walkUp("wd", "Walk-up, izakaya (4 floors)", 17.1),
+  // N "Terrace block": deep balconies with timber soffits and trailing green, a planted terrace
+  // partway up, roof garden; podium with a library lobby, a grocer and a community screen.
+  Na: terrace("na", "Terrace block (8 floors)", 30.4),
+  Nb: terrace("nb", "Terrace block (10 floors)", 36.8),
+  // R "Ring home": a family house on its lot with a front yard (window side). a cantilever, b gable.
+  Ra: {
+    name: "Ring home, cantilever",
+    ...files("ra"),
+    boxes: [{ x: [-4.6, 4.6], z: [-3.9, 4], h: 6.4 }],
+    clear: { x: [-5.2, 5.2], z: [-5.8, 5.7] },
+  },
+  Rb: {
+    name: "Ring home, gable",
+    ...files("rb"),
+    boxes: [{ x: [-4.1, 4.1], z: [-2.6, 4.1], h: 7 }],
+    clear: { x: [-5.2, 5.2], z: [-5.8, 5.7] },
+  },
+  // G "Pocket garden": koi pond and bridge, a red maple, shade trees, wisteria pergola, lamps
+  G: {
+    name: "Pocket garden",
+    ...files("g"),
+    boxes: [
+      { x: [4, 8], z: [10.6, 13.4], h: 3 }, // pergola
+      { x: [2.7, 3.7], z: [-14, -13.2], h: 1.9 }, // vending machine
+      ...[[7.5, 10.5], [-7, -9], [7.8, -11.5], [-7.8, 4.5], [6.9, 4.4]].map(([x, z]) => ({
+        x: [x - 0.3, x + 0.3] as [number, number],
+        z: [z - 0.3, z + 0.3] as [number, number],
+        h: 3,
+      })), // tree trunks
+    ],
+    clear: { x: [-11.5, 11.5], z: [-15.5, 15.5] },
+  },
 };
+
+function walkUp(k: string, name: string, h: number): KitType {
+  return {
+    name,
+    ...files(k),
+    boxes: [
+      { x: [-5, 5], z: [-4.5, 4.5], h }, // the block
+      { x: [-6.45, -5], z: [-4, 4], h: h - 1 }, // the outside stair
+    ],
+    clear: { x: [-7, 5.5], z: [-6.6, 5] },
+  };
+}
+
+function terrace(k: string, name: string, h: number): KitType {
+  return {
+    name,
+    ...files(k),
+    boxes: [
+      { x: [-6.5, 6.5], z: [-6, 6], h }, // slabs and core
+      { x: [-5.7, -1.5], z: [1, 5.2], h: h + 3 }, // roof plant room and solar
+    ],
+    clear: { x: [-7.5, 7.5], z: [-8, 6.5] },
+  };
+}
 
 /** The sakura shop's two crowns in its model frame (x along the street, y up, z across,
  *  street front at -z): petals fall from these and the butterfly circles the shop. */
@@ -147,7 +213,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0];
+export const KIT_CRAFTED: number[] = [0, 1];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -176,6 +242,37 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Kb", district: 0, ds: 80, z: -16.5, flip: true },
   // Origin Quarters: the sakura shop alone in its clearing on the window side
   { key: "S", district: 1, ds: 64, z: -35, flip: true },
+  // Origin Quarters, wall side west: walk-ups with lanes between (front row on the street, a
+  // second row behind), three terrace blocks at the back
+  { key: "Wa", district: 1, ds: -87, z: 17 },
+  { key: "Wc", district: 1, ds: -73.5, z: 17 },
+  { key: "Wb", district: 1, ds: -60, z: 17 },
+  { key: "Wd", district: 1, ds: -46.5, z: 17 },
+  { key: "Wb", district: 1, ds: -82, z: 30 },
+  { key: "Wd", district: 1, ds: -68.5, z: 30 },
+  { key: "Wa", district: 1, ds: -55, z: 30 },
+  { key: "Na", district: 1, ds: -86.5, z: 49 },
+  { key: "Nb", district: 1, ds: -72.5, z: 49 },
+  { key: "Na", district: 1, ds: -58.5, z: 49 },
+  // the pocket garden between the walk-ups and the home pavilion, its gate on the boulevard
+  { key: "G", district: 1, ds: -28, z: 31.5 },
+  // wall side east, past the Loop line station: walk-ups, two terrace blocks behind
+  { key: "Wd", district: 1, ds: 47, z: 17 },
+  { key: "Wa", district: 1, ds: 60.5, z: 17 },
+  { key: "Wc", district: 1, ds: 74, z: 17 },
+  { key: "Wb", district: 1, ds: 87.5, z: 17 },
+  { key: "Wc", district: 1, ds: 53, z: 30 },
+  { key: "Wb", district: 1, ds: 66.5, z: 30 },
+  { key: "Wd", district: 1, ds: 80, z: 30 },
+  { key: "Nb", district: 1, ds: 59, z: 49 },
+  { key: "Na", district: 1, ds: 74, z: 49 },
+  // window side west: a row of family homes, yards to the street
+  { key: "Ra", district: 1, ds: -88, z: -17.5, flip: true },
+  { key: "Rb", district: 1, ds: -77, z: -17.5, flip: true },
+  { key: "Ra", district: 1, ds: -66, z: -17.5, flip: true },
+  { key: "Rb", district: 1, ds: -55, z: -17.5, flip: true },
+  { key: "Ra", district: 1, ds: -44, z: -17.5, flip: true },
+  { key: "Rb", district: 1, ds: -33, z: -17.5, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
