@@ -13,7 +13,8 @@
 
 export type KitKey =
   | "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S"
-  | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G";
+  | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G"
+  | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -179,7 +180,76 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-11.5, 11.5], z: [-15.5, 15.5] },
   },
+  // ---------------------------------------------------------------- Signal Core (glass and light)
+  // T "Signal tower", forms from the 16-tower sheet (idea #37): pale plates over dark glass,
+  // cyan floor lines. a Blade (sloped foot, lit spine, crown blade), b Honeycomb (hexagon cells
+  // in beams), c Leaf crown (plates tilting open toward a flared crown).
+  Ta: {
+    name: "Signal tower, Blade",
+    ...files("ta"),
+    boxes: [
+      { x: [-6.6, 6.6], z: [-6.5, 5.6], h: 98.5 }, // shaft, fins, sloped roof
+      { x: [-6, 12], z: [-9, 6], h: 30 }, // the sloped foot
+      { x: [6, 6.7], z: [-2, 5.6], h: 108 }, // crown blade
+    ],
+    clear: { x: [-8, 13], z: [-14, 7] },
+  },
+  Tb: {
+    name: "Signal tower, Honeycomb",
+    ...files("tb"),
+    boxes: [{ x: [-7.6, 7.6], z: [-7.1, 6.3], h: 108 }],
+    clear: { x: [-9, 9], z: [-11, 7.5] },
+  },
+  Tc: {
+    name: "Signal tower, Leaf crown",
+    ...files("tc"),
+    boxes: [
+      { x: [-9.4, 9.4], z: [-9, 9.4], h: 8 }, // podium
+      { x: [-9, 9], z: [-9, 9], h: 83 }, // core and leaves
+    ],
+    clear: { x: [-11, 11], z: [-12.5, 10.5] },
+  },
+  // P "Screen podium": glass podium on the street, LED media walls, a cafe / robot showroom
+  Pa: podium("pa", "Screen podium, cafe", 9.2),
+  Pb: podium("pb", "Screen podium, showroom", 7.2),
+  // O "Lab office": rounded glass tower in white sunshade bands, sky garden, drone pad
+  Oa: office("oa", "Lab office (10 floors)", 47.6),
+  Ob: office("ob", "Lab office (15 floors)", 66.6),
+  // L "Research pavilion" (window side): a vault lab, b drum lab
+  La: {
+    name: "Research pavilion, vault",
+    ...files("la"),
+    boxes: [{ x: [-10, 10], z: [-5, 5], h: 8 }],
+    clear: { x: [-10.5, 10.5], z: [-7, 5.5] },
+  },
+  Lb: {
+    name: "Research pavilion, drum",
+    ...files("lb"),
+    boxes: [{ x: [-6.6, 6.6], z: [-6.6, 6.6], h: 8.5 }],
+    clear: { x: [-9.5, 9.5], z: [-10, 9.5] },
+  },
 };
+
+function podium(k: string, name: string, half: number): KitType {
+  return {
+    name,
+    ...files(k),
+    boxes: [{ x: [-half, half], z: [-4.5, 3.75], h: 14.8 }],
+    clear: { x: [-half - 0.8, half + 0.8], z: [-5.5, 4.5] },
+  };
+}
+
+function office(k: string, name: string, h: number): KitType {
+  return {
+    name,
+    ...files(k),
+    boxes: [
+      { x: [-8.5, 8.5], z: [-9.5, 7], h: 6 }, // podium and canopy
+      { x: [-8, 8], z: [-7, 7], h }, // tower
+    ],
+    clear: { x: [-9.5, 9.5], z: [-11.5, 8] },
+  };
+}
 
 function walkUp(k: string, name: string, h: number): KitType {
   return {
@@ -213,7 +283,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1];
+export const KIT_CRAFTED: number[] = [0, 1, 2];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -273,6 +343,24 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Rb", district: 1, ds: -55, z: -17.5, flip: true },
   { key: "Ra", district: 1, ds: -44, z: -17.5, flip: true },
   { key: "Rb", district: 1, ds: -33, z: -17.5, flip: true },
+  // Signal Core, wall side west: the three big glass towers, screen podiums on the street
+  { key: "Ta", district: 2, ds: -84, z: 40 },
+  { key: "Tb", district: 2, ds: -60, z: 42 },
+  { key: "Tc", district: 2, ds: -36, z: 40 },
+  { key: "Pb", district: 2, ds: -86.5, z: 15 },
+  { key: "Pa", district: 2, ds: -69, z: 15 },
+  { key: "Pb", district: 2, ds: -51.5, z: 15 },
+  { key: "Pa", district: 2, ds: -34.5, z: 15 },
+  // wall side east, past the Loop line station: lab offices in two rows
+  { key: "Ob", district: 2, ds: 50, z: 20 },
+  { key: "Oa", district: 2, ds: 68, z: 20 },
+  { key: "Ob", district: 2, ds: 85.5, z: 20 },
+  { key: "Oa", district: 2, ds: 58, z: 46 },
+  { key: "Ob", district: 2, ds: 77, z: 46 },
+  // window side east: research pavilions (the west stays an open view of space)
+  { key: "La", district: 2, ds: 37, z: -19, flip: true },
+  { key: "Lb", district: 2, ds: 60, z: -21, flip: true },
+  { key: "La", district: 2, ds: 81, z: -19, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
