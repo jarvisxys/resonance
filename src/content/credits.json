@@ -1,6 +1,6 @@
 [
   {
-    "asset": "Probe (the bot), the four loader scene sets, the Loop line trains, the Watcher hologram figure, the city's kit buildings (Halo tower, Stack block, the Docking Hub twin towers and Halo ring, neon walk-ups, fin towers, the night market hall and kiosks) and their sign art, lettered in OFL fonts from Google Fonts: DotGothic16, Dela Gothic One, Zen Kaku Gothic New, Tilt Neon, Monoton, Orbitron, Rajdhani, Major Mono Display, modelled in Blender for this site, plus Lyra's portrait from the studio",
+    "asset": "Probe (the bot), the four loader scene sets, the Loop line trains, the Watcher hologram figure, the city's kit buildings (Halo tower, Stack block, the Docking Hub twin towers and Halo ring, neon walk-ups, fin towers, the night market hall and kiosks, the sakura shop and its cherry trees) and their sign art, lettered in OFL fonts from Google Fonts: DotGothic16, Dela Gothic One, Zen Kaku Gothic New, Tilt Neon, Monoton, Orbitron, Rajdhani, Major Mono Display, modelled in Blender for this site, plus Lyra's portrait from the studio",
     "author": "Aditya Singh",
     "source": "Own work",
     "url": "",
@@ -54,7 +54,11 @@
       "models/kit-kb.glb",
       "textures/kit/kb-lit.webp",
       "textures/kit/kb-emit.webp",
-      "textures/kit/kb-albedo.webp"
+      "textures/kit/kb-albedo.webp",
+      "models/kit-s.glb",
+      "textures/kit/s-lit.webp",
+      "textures/kit/s-emit.webp",
+      "textures/kit/s-albedo.webp"
     ]
   },
   {

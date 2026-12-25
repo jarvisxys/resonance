@@ -20,6 +20,7 @@ import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
 import { KitBuildings } from "./kit/KitBuildings";
+import { SakuraLife } from "./kit/SakuraLife";
 import { CityAir } from "./look/CityAir";
 import { Space } from "./look/Space";
 import { cityWarm } from "./look/warm";
@@ -147,6 +148,7 @@ export default function World() {
           <Surface />
           <City />
           <KitBuildings />
+          <SakuraLife reducedMotion={reducedMotion} />
           <Districts reducedMotion={reducedMotion} />
           <Maglev reducedMotion={reducedMotion} />
           <Probe reducedMotion={reducedMotion} />

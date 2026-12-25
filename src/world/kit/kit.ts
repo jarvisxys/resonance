@@ -11,7 +11,7 @@
 // Local frame of a model (metres): x along the street, y up, z across; the street front
 // faces -z. On the tall side (+z) a model sits as is; `flip` turns it round for the window side.
 
-export type KitKey = "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb";
+export type KitKey = "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -126,7 +126,25 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     boxes: [{ x: [-2.2, 2.2], z: [-1.5, 1.5], h: 3 }],
     clear: { x: [-2.8, 2.8], z: [-2.8, 1.8] },
   },
+  // Origin Quarters landmark (idea #29): the sakura shop, two cherry trees, garden pad
+  S: {
+    name: "Sakura shop",
+    ...files("s"),
+    boxes: [
+      { x: [-3.7, 3.7], z: [-3.2, 3.2], h: 8.6 }, // the shop
+      { x: [4.6, 5.4], z: [-3.8, -3.0], h: 5 }, // big trunk
+      { x: [-5.7, -4.9], z: [2.2, 3.0], h: 5 }, // back trunk
+    ],
+    clear: { x: [-12, 12], z: [-11.5, 9] },
+  },
 };
+
+/** The sakura shop's two crowns in its model frame (x along the street, y up, z across,
+ *  street front at -z): petals fall from these and the butterfly circles the shop. */
+export const SAKURA_CROWNS = [
+  { c: [2.9, 6.2, -4.6], r: [4.4, 3.4, 5.8] }, // the big tree, arching over the roof
+  { c: [-4.4, 4.8, 2.8], r: [4.8, 2.5, 5.0] }, // the one behind
+] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
 export const KIT_CRAFTED: number[] = [0];
@@ -156,6 +174,8 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Kb", district: 0, ds: 58, z: -16.5, flip: true },
   { key: "Ka", district: 0, ds: 70, z: -16.5, flip: true },
   { key: "Kb", district: 0, ds: 80, z: -16.5, flip: true },
+  // Origin Quarters: the sakura shop alone in its clearing on the window side
+  { key: "S", district: 1, ds: 64, z: -35, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
