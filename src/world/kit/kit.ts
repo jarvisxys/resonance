@@ -15,7 +15,8 @@ export type KitKey =
   | "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S"
   | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G"
   | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb"
-  | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb";
+  | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb"
+  | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -319,6 +320,78 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     boxes: [{ x: [-6.3, 6.3], z: [-5, 5], h: 9.9 }],
     clear: { x: [-8, 7], z: [-8, 5.5] },
   },
+  // ---- Archive Vault (achievements). One of each, no repeats.
+  // Y "The Stacks": the district's one tall tower, basalt slabs round a glass core of lit stacks
+  Ya: {
+    name: "The Stacks",
+    ...files("ya"),
+    boxes: [
+      { x: [3.6, 12], z: [-6, 7.5], h: 84 }, // left slab (seen from the street)
+      { x: [-12, -3.6], z: [-7.5, 6], h: 76 }, // right slab
+      { x: [-3.6, 3.6], z: [-5, 5], h: 90 }, // glass core and lantern
+    ],
+    clear: { x: [-15.5, 15.5], z: [-13, 9.5] },
+  },
+  // Y "Hall of Records": colonnade, frieze and steps in front of the tower
+  Yb: {
+    name: "Hall of Records",
+    ...files("yb"),
+    boxes: [
+      { x: [-13, 13], z: [-3, 7.2], h: 15.6 },
+      { x: [-14, 14], z: [-8.4, -2.4], h: 14.6 },
+      { x: [-15, 15], z: [-10, 7.2], h: 1.2 },
+    ],
+    clear: { x: [-15.5, 15.5], z: [-10.5, 7.5] },
+  },
+  // Z "Trophy Gallery": five boxes stacked off-centre on bands of light, the trophy window
+  Za: {
+    name: "Trophy Gallery",
+    ...files("za"),
+    boxes: [
+      { x: [-7, 13], z: [-8, 8], h: 13 },
+      { x: [-13, 6], z: [-6, 9], h: 20 },
+      { x: [-4, 12], z: [-7, 6], h: 27 },
+      { x: [-10, 4], z: [-5, 8], h: 34 },
+    ],
+    clear: { x: [-14, 14], z: [-9, 10] },
+  },
+  // Z "Medal Wheel": two pylons carrying a turning wheel of medals over a small hall
+  Zb: {
+    name: "Medal Wheel",
+    ...files("zb"),
+    boxes: [
+      { x: [-9.2, 9.2], z: [-4.2, 6.2], h: 5 },
+      { x: [-9.3, -7.1], z: [-0.3, 2.3], h: 30 },
+      { x: [7.1, 9.3], z: [-0.3, 2.3], h: 30 },
+      { x: [-8.2, 8.2], z: [-1.2, 0.2], h: 25.7 },
+    ],
+    clear: { x: [-10, 10], z: [-5, 7] },
+  },
+  // B, the window side: the reflecting pavilion, the records shop, the observatory
+  Ba: {
+    name: "Reflecting pavilion",
+    ...files("ba"),
+    boxes: [
+      { x: [-18, 18], z: [-11, 11], h: 0.6 },
+      { x: [-17, 7], z: [-6, 9.5], h: 4.6 },
+    ],
+    clear: { x: [-20, 18.7], z: [-11.5, 11.5] },
+  },
+  Bb: {
+    name: "Records & books",
+    ...files("bb"),
+    boxes: [{ x: [-7, 7], z: [-5.5, 5.5], h: 8.8 }],
+    clear: { x: [-8.3, 7.6], z: [-8.5, 6] },
+  },
+  Bc: {
+    name: "Observatory",
+    ...files("bc"),
+    boxes: [
+      { x: [-5.5, 5.5], z: [-5.5, 5.5], h: 3 },
+      { x: [-4.1, 4.1], z: [-4.1, 4.1], h: 11.2 },
+    ],
+    clear: { x: [-6, 6], z: [-9.5, 6] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -374,7 +447,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -454,6 +527,17 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Va", district: 3, ds: -28, z: -26, flip: true },
   { key: "Qa", district: 3, ds: 37, z: -16, flip: true },
   { key: "Qb", district: 3, ds: 60, z: -18.5, flip: true },
+  // ---- Archive Vault: the one tall tower (the Stacks) west with the low Hall of Records in
+  // front of it, the stone court behind the vault left open; the trophy gallery and the medal
+  // wheel east (the wheel set back so it shows beside the gallery); window side: the reflecting
+  // pavilion on the pool, the records shop and the observatory. One of each, no repeats.
+  { key: "Ya", district: 5, ds: -62, z: 44 },
+  { key: "Yb", district: 5, ds: -62, z: 20 },
+  { key: "Za", district: 5, ds: 58, z: 24 },
+  { key: "Zb", district: 5, ds: 83.5, z: 42 },
+  { key: "Ba", district: 5, ds: -40, z: -32, flip: true },
+  { key: "Bb", district: 5, ds: 45, z: -18, flip: true },
+  { key: "Bc", district: 5, ds: 78, z: -20, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
