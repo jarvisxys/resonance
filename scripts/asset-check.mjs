@@ -108,7 +108,8 @@ const rows = files.map((f) => {
   const rel = posix(relative(DIR, f));
   const kind = KIND[extname(f).toLowerCase()];
   const size = statSync(f).size;
-  const credit = covered.get(rel);
+  // a kit texture's far copy (npm run kit-far) is covered by its full texture's entry
+  const credit = covered.get(rel) ?? covered.get(rel.replace(/^textures\/kit\/far\//, "textures/kit/"));
   const row = { file: rel, kind, size, licence: credit?.licence ?? null };
 
   if (!credit) errors.push(`${rel}: no entry in src/content/credits.json`);

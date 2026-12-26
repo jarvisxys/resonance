@@ -11,7 +11,8 @@
     "look": "node scripts/look.mjs",
     "asset-check": "node scripts/asset-check.mjs",
     "perf": "node scripts/perf.mjs",
-    "compress-models": "node scripts/compress-models.mjs"
+    "compress-models": "node scripts/compress-models.mjs",
+    "kit-far": "node scripts/kit-far.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

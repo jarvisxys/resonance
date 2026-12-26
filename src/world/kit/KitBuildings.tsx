@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { float, mix, normalWorld, positionWorld, texture, vec3 } from "three/tsl";
+import type { TextureNode } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { colors } from "@/styles/tokens";
 import { withMeshopt } from "../gltf";
@@ -12,12 +13,14 @@ import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
 import { LedScreen } from "./LedScreen";
+import { KitStreamer, farUrl, prepTexture } from "./stream";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
 // body is an unlit material: baked light + albedo x the city's sky fill + decoded glow.
 // Neon sign faces are a second, additive material. One geometry per type, shared by
 // every copy, so more copies cost draw calls but no download. A node named `*_spin`
 // (the Halo's inner light band) keeps its GLB transform and turns about its local z.
+// Textures start as the small far copies; stream.ts swaps the full bakes in near the camera.
 
 type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; order: number; local: THREE.Matrix4; spin: boolean };
 
@@ -25,8 +28,11 @@ const KEYS = [...new Set(KIT_PLACED.map((p) => p.key))] as KitKey[];
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 
 function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Texture) {
+  // one node per map, shared by both materials, so swapping its texture swaps it everywhere
+  const nodes = [texture(lit), texture(emit), texture(albedo)] as TextureNode[];
+  const [tLit, tEmit, tAlbedo] = nodes;
   // glow: stored as e / (1 + e), back to e = r / (1 - r)
-  const r = texture(emit).rgb;
+  const r = tEmit.rgb;
   const glow = r.div(float(1).sub(r).max(1 / KIT_LOOK.glowCap)).min(KIT_LOOK.glowCap).mul(KIT_LOOK.glowGain);
 
   // the same sky fill as the scene's hemisphere light: lilac from the ring's axis, deep
@@ -36,7 +42,7 @@ function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Te
   const sky = mix(lin(colors.deepSpace), lin(colors.hazeLilac), w).mul(KIT_LOOK.fill);
 
   const body = new THREE.MeshBasicNodeMaterial();
-  body.colorNode = texture(lit).rgb.mul(KIT_LOOK.litGain).add(texture(albedo).rgb.mul(sky)).add(glow);
+  body.colorNode = tLit.rgb.mul(KIT_LOOK.litGain).add(tAlbedo.rgb.mul(sky)).add(glow);
 
   // additive like the city's holo signs: faded by the air, never fogged toward a colour
   const sign = new THREE.MeshBasicNodeMaterial({
@@ -46,25 +52,34 @@ function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Te
     fog: false,
   });
   sign.colorNode = glow.mul(KIT_LOOK.signGain).mul(airClear());
-  return { body, sign };
+  return { body, sign, nodes };
 }
 
 function KitModels() {
   const t = KEYS.map((k) => KIT_TYPES[k]);
   const gltfs = useLoader(GLTFLoader, t.map((x) => x.model), withMeshopt);
-  const texes = useLoader(THREE.TextureLoader, t.flatMap((x) => [x.lit, x.emit, x.albedo]));
+  const texes = useLoader(THREE.TextureLoader, t.flatMap((x) => [x.lit, x.emit, x.albedo].map(farUrl)));
+  const gl = useThree((s) => s.gl) as unknown as { initTexture?: (t: THREE.Texture) => void };
 
-  const parts = useMemo(() => {
+  const placed = useMemo(
+    () =>
+      KIT_PLACED.map((p) => {
+        const m = frameAt(districtCenter(p.district) + p.ds, p.z, 0);
+        if (p.flip) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+        return { key: p.key, matrix: m };
+      }),
+    [],
+  );
+
+  const { parts, streamer } = useMemo(() => {
     const byKey = new Map<KitKey, Part[]>();
+    const streamer = new KitStreamer();
     KEYS.forEach((k, i) => {
-      const [lit, emit, albedo] = texes.slice(i * 3, i * 3 + 3);
-      for (const tx of [lit, emit, albedo]) {
-        tx.colorSpace = THREE.SRGBColorSpace;
-        tx.flipY = false; // glTF UV convention
-        tx.anisotropy = 8;
-        tx.needsUpdate = true;
-      }
-      const { body, sign } = makeMaterials(lit, emit, albedo);
+      const far = texes.slice(i * 3, i * 3 + 3).map(prepTexture);
+      const [lit, emit, albedo] = far;
+      const { body, sign, nodes } = makeMaterials(lit, emit, albedo);
+      const spots = placed.filter((p) => p.key === k).map((p) => new THREE.Vector3().setFromMatrixPosition(p.matrix));
+      streamer.add([t[i].lit, t[i].emit, t[i].albedo], nodes, far, spots);
       const list: Part[] = [];
       const scene = gltfs[i].scene;
       scene.updateMatrixWorld(true);
@@ -84,24 +99,19 @@ function KitModels() {
       });
       byKey.set(k, list);
     });
-    return byKey;
-  }, [gltfs, texes]);
+    return { parts: byKey, streamer };
+    // t is rebuilt each render from the fixed KEYS, so it is no real dependency
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gltfs, texes, placed]);
 
-  const placed = useMemo(
-    () =>
-      KIT_PLACED.map((p) => {
-        const m = frameAt(districtCenter(p.district) + p.ds, p.z, 0);
-        if (p.flip) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-        return { key: p.key, matrix: m };
-      }),
-    [],
-  );
+  useFrame(({ camera }, dt) => streamer.update(dt, camera.position, gl));
 
   useEffect(
     () => () => {
+      streamer.dispose();
       for (const list of parts.values()) for (const p of list) p.mat.dispose();
     },
-    [parts],
+    [parts, streamer],
   );
 
   return (
