@@ -18,7 +18,8 @@ export type KitKey =
   | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb"
   | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc"
   | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg"
-  | "Ca" | "Cb" | "Cc" | "Cd" | "Ce" | "Cf" | "Cg" | "Ch" | "Ci" | "Cj";
+  | "Ca" | "Cb" | "Cc" | "Cd" | "Ce" | "Cf" | "Cg" | "Ch" | "Ci" | "Cj"
+  | "Ga" | "Gb" | "Gc" | "Gd" | "Ge" | "Gf" | "Gg" | "Gh";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -554,6 +555,80 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-7, 7], z: [-7, 6] },
   },
+  // Resonance Core (district 8): the music quarter round the Resonance Lantern, one of each
+  Ga: {
+    name: "Resonance Lantern",
+    ...files("ga"),
+    boxes: [
+      { x: [-12.2, 12.2], z: [-14, 14], h: 1.2 }, // the hex plinth
+      { x: [-5.2, 5.2], z: [-5.2, 5.2], h: 120 }, // the lattice core, crown and finial
+      { x: [-12.3, 12.3], z: [-12.3, 12.3], h: 76 }, // ribbons and platforms
+    ],
+    clear: { x: [-15, 15], z: [-15, 15] },
+  },
+  Gb: {
+    name: "Echo Hall",
+    ...files("gb"),
+    boxes: [
+      { x: [-17, 17], z: [-9, 9], h: 1.5 }, // the steps
+      { x: [-16.2, 16.2], z: [-5, 9], h: 13.5 },
+    ],
+    clear: { x: [-17.5, 17.5], z: [-9.5, 10] },
+  },
+  Gc: {
+    name: "Bassline",
+    ...files("gc"),
+    boxes: [
+      { x: [-8.5, 8.5], z: [-7, 7], h: 0.4 },
+      { x: [-7.5, 7.5], z: [-6.4, 6.5], h: 26 },
+    ],
+    clear: { x: [-9, 9], z: [-8, 7.5] },
+  },
+  Gd: {
+    name: "Fork towers",
+    ...files("gd"),
+    boxes: [
+      { x: [-8, 8], z: [-6, 6], h: 18 }, // plinth and stem
+      { x: [-6.6, 6.6], z: [-4.2, 4.2], h: 65 }, // the U and the prongs
+    ],
+    clear: { x: [-8.5, 8.5], z: [-6.5, 6.5] },
+  },
+  Ge: {
+    name: "Synth Works",
+    ...files("ge"),
+    boxes: [
+      { x: [-6.5, 6.5], z: [-6, 5], h: 0.3 },
+      { x: [-6, 6], z: [-4, 4.6], h: 10.7 },
+    ],
+    clear: { x: [-7, 7], z: [-6.5, 5.5] },
+  },
+  Gf: {
+    name: "Stage One",
+    ...files("gf"),
+    boxes: [
+      { x: [-18, 18], z: [-12, 10], h: 0.3 }, // the deck
+      { x: [-13.8, 13.8], z: [0, 9.2], h: 15.5 }, // the stage, shell and stacks
+    ],
+    clear: { x: [-18.5, 18.5], z: [-12.5, 10.5] },
+  },
+  Gg: {
+    name: "Listening bar",
+    ...files("gg"),
+    boxes: [
+      { x: [-8, 8], z: [-6, 5.5], h: 0.3 },
+      { x: [-7.5, 7.5], z: [-4.2, 5], h: 9.6 },
+    ],
+    clear: { x: [-8.5, 8.5], z: [-6.5, 6] },
+  },
+  Gh: {
+    name: "Sing box",
+    ...files("gh"),
+    boxes: [
+      { x: [-7.5, 7.5], z: [-6, 5.5], h: 0.3 },
+      { x: [-7, 7], z: [-4.9, 4.8], h: 13.4 },
+    ],
+    clear: { x: [-8, 8], z: [-6.5, 6] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -609,7 +684,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7, 8];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -723,6 +798,17 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Ci", district: 7, ds: -52, z: -21, flip: true },
   { key: "Ce", district: 7, ds: -22, z: -24, flip: true },
   { key: "Cf", district: 7, ds: 60, z: -22, flip: true },
+  // Resonance Core. The Lantern stands back from the plaza with low buildings round it; the
+  // Fork towers balance it across the station lane (ds 28.5..39.5, kept clear). Everything stays
+  // under z 48 at the top so the Loop line (z 52.2, ~104 m up) passes clear.
+  { key: "Ga", district: 8, ds: -62, z: 32 },
+  { key: "Gc", district: 8, ds: -30, z: 22 },
+  { key: "Gb", district: 8, ds: 0, z: 28 }, // steps meet the plaza disc (r 17) 2 m out
+  { key: "Gd", district: 8, ds: 62, z: 24 },
+  { key: "Ge", district: 8, ds: 84, z: 16 },
+  { key: "Gh", district: 8, ds: -62, z: -20, flip: true },
+  { key: "Gf", district: 8, ds: 0, z: -31, flip: true },
+  { key: "Gg", district: 8, ds: 50, z: -19, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
