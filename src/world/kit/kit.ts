@@ -14,7 +14,8 @@
 export type KitKey =
   | "A" | "C" | "H" | "Da" | "Db" | "Ea" | "Eb" | "M" | "Ka" | "Kb" | "S"
   | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G"
-  | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb";
+  | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb"
+  | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -228,6 +229,96 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     boxes: [{ x: [-6.6, 6.6], z: [-6.6, 6.6], h: 8.5 }],
     clear: { x: [-9.5, 9.5], z: [-10, 9.5] },
   },
+  // ---------------------------------------------------------------- Foundry Bays (workshops and machines)
+  // F the builder's tower: the user's favourite comic-film tower, built close to the reference
+  // model (sweep, tongue platform, lit rings, emblem, scooped blade top), on a tiered podium.
+  Fa: {
+    name: "Builder's tower",
+    ...files("fa"),
+    boxes: [
+      { x: [-14.5, 36.7], z: [-20, 17.9], h: 16 }, // tiered podium
+      { x: [-11.5, 33.7], z: [-18.5, 14.9], h: 48 }, // foot of the sweep
+      { x: [3, 33.7], z: [-11.5, 14.9], h: 84 },
+      { x: [15, 33.7], z: [-11.5, 15.8], h: 120 }, // habitat, scoop, blade
+    ],
+    clear: { x: [-21.5, 37.7], z: [-23, 19] },
+  },
+  // U "Workshop": a sawtooth shed, b barrel-roof hangar with a crane runway and a lean-to
+  Ua: {
+    name: "Workshop, sawtooth",
+    ...files("ua"),
+    boxes: [{ x: [-11, 11], z: [-7, 7], h: 11.6 }],
+    clear: { x: [-14, 12], z: [-10, 9] },
+  },
+  Ub: {
+    name: "Workshop, hangar",
+    ...files("ub"),
+    boxes: [
+      { x: [-10, 10], z: [-8, 8], h: 14 },
+      { x: [10, 14.5], z: [-6, 7], h: 5.4 }, // lean-to office
+    ],
+    clear: { x: [-12, 15], z: [-14, 9] },
+  },
+  // X "Machine works": a machine hall with flues and docks, b goliath crane yard
+  Xa: {
+    name: "Machine hall",
+    ...files("xa"),
+    boxes: [
+      { x: [-14, 14], z: [-9, 9], h: 15 },
+      { x: [-1, 14], z: [-11.6, -9], h: 1.2 }, // dock apron
+      { x: [-11, -6], z: [5, 7], h: 22 }, // flues
+    ],
+    clear: { x: [-15, 16.5], z: [-12.5, 10] },
+  },
+  Xb: {
+    name: "Crane yard",
+    ...files("xb"),
+    boxes: [
+      { x: [-11.7, -10.3], z: [-9, 9], h: 17 }, // crane legs
+      { x: [10.3, 11.7], z: [-9, 9], h: 17 },
+      { x: [-9.7, -7.3], z: [1, 9.5], h: 7.8 }, // container stack
+    ],
+    clear: { x: [-14.5, 14.5], z: [-12, 12] },
+  },
+  // I "Maker loft": converted brick factories (a diner + fire escape, b arches + roof glass box)
+  Ia: {
+    name: "Maker loft, diner",
+    ...files("ia"),
+    boxes: [{ x: [-7, 7], z: [-6.5, 6.5], h: 27.5 }],
+    clear: { x: [-8, 8], z: [-9, 7] },
+  },
+  Ib: {
+    name: "Maker loft, glass box",
+    ...files("ib"),
+    boxes: [{ x: [-7.5, 7.5], z: [-7, 7], h: 31.5 }],
+    clear: { x: [-10.5, 8.5], z: [-10.5, 7.5] },
+  },
+  // V "Test yard": drone cage, robot dogs, track, booth, fence (window side)
+  Va: {
+    name: "Robot test yard",
+    ...files("va"),
+    boxes: [
+      { x: [-17, -11], z: [11.5, 14], h: 2.8 }, // control booth
+      { x: [10.5, 22.5], z: [3.5, 13.5], h: 8 }, // drone cage
+      { x: [-24, 24], z: [14.9, 15.1], h: 2.4 }, // fence
+      { x: [23.9, 24.1], z: [-15, 15], h: 2.4 },
+      { x: [-24.1, -23.9], z: [-15, 15], h: 2.4 },
+    ],
+    clear: { x: [-25, 25], z: [-16, 16] },
+  },
+  // Q "Store block", after the four-block sketch sheet: a robot clinic, b display block
+  Qa: {
+    name: "Robot clinic",
+    ...files("qa"),
+    boxes: [{ x: [-6, 6], z: [-5, 5], h: 8.6 }],
+    clear: { x: [-7.6, 6.5], z: [-5.5, 6.6] },
+  },
+  Qb: {
+    name: "Display block",
+    ...files("qb"),
+    boxes: [{ x: [-6.3, 6.3], z: [-5, 5], h: 9.9 }],
+    clear: { x: [-8, 7], z: [-8, 5.5] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -283,7 +374,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -295,7 +386,7 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "C", district: 0, ds: 52, z: 21 },
   { key: "H", district: 0, ds: 0, z: 0 },
   // west of the twins: low walk-ups on the street, mid towers behind, stepping up away
-  { key: "Da", district: 0, ds: -42, z: 18.5 },
+  { key: "Da", district: 0, ds: -44, z: 18.5 },
   { key: "Db", district: 0, ds: -86, z: 18.5 },
   { key: "Ea", district: 0, ds: -67, z: 20 },
   { key: "Ea", district: 0, ds: -46, z: 45 },
@@ -315,52 +406,62 @@ export const KIT_PLACED: KitPlacement[] = [
   // Origin Quarters, wall side west: walk-ups with lanes between (front row on the street, a
   // second row behind), three terrace blocks at the back
   { key: "Wa", district: 1, ds: -87, z: 17 },
-  { key: "Wc", district: 1, ds: -73.5, z: 17 },
-  { key: "Wb", district: 1, ds: -60, z: 17 },
-  { key: "Wd", district: 1, ds: -46.5, z: 17 },
-  { key: "Wb", district: 1, ds: -82, z: 30 },
-  { key: "Wd", district: 1, ds: -68.5, z: 30 },
-  { key: "Wa", district: 1, ds: -55, z: 30 },
-  { key: "Na", district: 1, ds: -86.5, z: 49 },
-  { key: "Nb", district: 1, ds: -72.5, z: 49 },
-  { key: "Na", district: 1, ds: -58.5, z: 49 },
-  // the pocket garden between the walk-ups and the home pavilion, its gate on the boulevard
+  { key: "Wc", district: 1, ds: -70.9, z: 17 },
+  { key: "Wb", district: 1, ds: -54.8, z: 17 },
+  { key: "Wb", district: 1, ds: -84, z: 31 },
+  { key: "Wd", district: 1, ds: -67.5, z: 31 },
+  { key: "Wa", district: 1, ds: -51, z: 31 },
+  { key: "Na", district: 1, ds: -86.8, z: 49 },
+  { key: "Nb", district: 1, ds: -70.3, z: 49 },
+  { key: "Na", district: 1, ds: -53, z: 49 },
+  // the pocket garden
   { key: "G", district: 1, ds: -28, z: 31.5 },
-  // wall side east, past the Loop line station: walk-ups, two terrace blocks behind
+  // east of the station lane
   { key: "Wd", district: 1, ds: 47, z: 17 },
-  { key: "Wa", district: 1, ds: 60.5, z: 17 },
-  { key: "Wc", district: 1, ds: 74, z: 17 },
-  { key: "Wb", district: 1, ds: 87.5, z: 17 },
-  { key: "Wc", district: 1, ds: 53, z: 30 },
-  { key: "Wb", district: 1, ds: 66.5, z: 30 },
-  { key: "Wd", district: 1, ds: 80, z: 30 },
-  { key: "Nb", district: 1, ds: 59, z: 49 },
-  { key: "Na", district: 1, ds: 74, z: 49 },
-  // window side west: a row of family homes, yards to the street
+  { key: "Wa", district: 1, ds: 63, z: 17 },
+  { key: "Wc", district: 1, ds: 79, z: 17 },
+  { key: "Wc", district: 1, ds: 55, z: 31 },
+  { key: "Wb", district: 1, ds: 71, z: 31 },
+  { key: "Wd", district: 1, ds: 87, z: 31 },
+  { key: "Nb", district: 1, ds: 57, z: 49 },
+  { key: "Na", district: 1, ds: 75, z: 49 },
+  // homes on the window side
   { key: "Ra", district: 1, ds: -88, z: -17.5, flip: true },
-  { key: "Rb", district: 1, ds: -77, z: -17.5, flip: true },
-  { key: "Ra", district: 1, ds: -66, z: -17.5, flip: true },
-  { key: "Rb", district: 1, ds: -55, z: -17.5, flip: true },
-  { key: "Ra", district: 1, ds: -44, z: -17.5, flip: true },
-  { key: "Rb", district: 1, ds: -33, z: -17.5, flip: true },
-  // Signal Core, wall side west: the three big glass towers, screen podiums on the street
-  { key: "Ta", district: 2, ds: -84, z: 40 },
-  { key: "Tb", district: 2, ds: -60, z: 42 },
-  { key: "Tc", district: 2, ds: -36, z: 40 },
-  { key: "Pb", district: 2, ds: -86.5, z: 15 },
-  { key: "Pa", district: 2, ds: -69, z: 15 },
-  { key: "Pb", district: 2, ds: -51.5, z: 15 },
-  { key: "Pa", district: 2, ds: -34.5, z: 15 },
-  // wall side east, past the Loop line station: lab offices in two rows
+  { key: "Rb", district: 1, ds: -73.9, z: -17.5, flip: true },
+  { key: "Ra", district: 1, ds: -61.6, z: -17.5, flip: true },
+  { key: "Rb", district: 1, ds: -47.5, z: -17.5, flip: true },
+  { key: "Ra", district: 1, ds: -35.2, z: -17.5, flip: true },
+  { key: "Rb", district: 1, ds: -21.1, z: -17.5, flip: true },
+  // ---- Signal Core: three towers behind four screen podiums (west), lab offices (east),
+  // research pavilions on the window side. Spacing from the models' real extents (>= 3 m apart;
+  // the leaf crown flares to +-16 m).
+  { key: "Ta", district: 2, ds: -86.9, z: 40 },
+  { key: "Tb", district: 2, ds: -63.7, z: 42 },
+  { key: "Tc", district: 2, ds: -36.6, z: 40 },
+  { key: "Pb", district: 2, ds: -86.2, z: 15 },
+  { key: "Pa", district: 2, ds: -66.6, z: 15 },
+  { key: "Pb", district: 2, ds: -47, z: 15 },
+  { key: "Pa", district: 2, ds: -27.4, z: 15 },
   { key: "Ob", district: 2, ds: 50, z: 20 },
-  { key: "Oa", district: 2, ds: 68, z: 20 },
-  { key: "Ob", district: 2, ds: 85.5, z: 20 },
-  { key: "Oa", district: 2, ds: 58, z: 46 },
-  { key: "Ob", district: 2, ds: 77, z: 46 },
-  // window side east: research pavilions (the west stays an open view of space)
+  { key: "Oa", district: 2, ds: 85, z: 20 },
+  { key: "Ob", district: 2, ds: 67.5, z: 46 },
   { key: "La", district: 2, ds: 37, z: -19, flip: true },
-  { key: "Lb", district: 2, ds: 60, z: -21, flip: true },
-  { key: "La", district: 2, ds: 81, z: -19, flip: true },
+  { key: "Lb", district: 2, ds: 59.5, z: -21, flip: true },
+  { key: "La", district: 2, ds: 82.5, z: -19, flip: true },
+  // ---- Foundry Bays: the builder's tower west of the four project bays (its platform reaches
+  // out over the lofts' side), workshops behind the bays, machine hall and crane yard east;
+  // window side: maker lofts west, the test yard, store blocks east.
+  { key: "Fa", district: 3, ds: -68, z: 32 },
+  { key: "Ua", district: 3, ds: -15, z: 37.5 },
+  { key: "Ub", district: 3, ds: 13.2, z: 41 },
+  { key: "Xa", district: 3, ds: 55, z: 23 },
+  { key: "Xb", district: 3, ds: 79, z: 47 },
+  { key: "Ia", district: 3, ds: -86, z: -19, flip: true },
+  { key: "Ib", district: 3, ds: -66, z: -19, flip: true },
+  { key: "Va", district: 3, ds: -28, z: -26, flip: true },
+  { key: "Qa", district: 3, ds: 37, z: -16, flip: true },
+  { key: "Qb", district: 3, ds: 55, z: -18.5, flip: true },
+  { key: "Qa", district: 3, ds: 74, z: -16, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
