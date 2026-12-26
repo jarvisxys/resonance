@@ -7,7 +7,7 @@ import { ASSEMBLY } from "./config";
 //   F at the Training Gym: train harder (x10 learning for 30 s); the walkers improve, the
 //     reward graph on the back screen climbs.
 
-export type AssemblyPrompt = { kind: "arm" | "gym"; label: string } | null;
+export type AssemblyPrompt = { kind: "arm" | "gym" | "drone"; label: string } | null;
 
 type AssemblyHud = {
   prompt: AssemblyPrompt;

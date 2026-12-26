@@ -42,3 +42,9 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* flying the FPV drone: the goggles cover the page's own header and status line */
+html[data-fpv] main > header,
+html[data-fpv] main > p {
+  visibility: hidden;
+}

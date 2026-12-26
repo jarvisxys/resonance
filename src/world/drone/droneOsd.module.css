@@ -1,0 +1,258 @@
+/* FPV goggles: the screen sits in a black surround with rounded corners, the OSD is
+   Betaflight-like white type with a hard black edge so it reads over any sky. */
+
+.goggles {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
+}
+
+.screen {
+  position: absolute;
+  inset: clamp(8px, 2.2vh, 22px) clamp(10px, 2.6vw, 40px);
+  border-radius: clamp(14px, 3vh, 34px);
+  box-shadow:
+    0 0 0 100vmax #020203,
+    inset 0 0 60px 14px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+
+.goggles[data-video="analog"] .screen {
+  box-shadow:
+    0 0 0 100vmax #020203,
+    inset 0 0 90px 26px rgb(0 0 0 / 0.7);
+}
+
+.osd {
+  position: absolute;
+  inset: 0;
+  color: #f4f6f8;
+  font-size: clamp(12px, 1.55vw, 19px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000,
+    0 0 3px #000;
+}
+
+.osd > span {
+  position: absolute;
+  white-space: pre;
+}
+
+.tl { top: 6%; left: 6%; }
+.tr { top: 6%; right: 6%; }
+.tc { top: 6%; left: 50%; transform: translateX(-50%); }
+.bl { bottom: 8%; left: 6%; }
+.br { bottom: 8%; right: 6%; }
+.bc { bottom: 8%; left: 50%; transform: translateX(-50%); }
+
+.dim {
+  opacity: 0.7;
+}
+
+.volt[data-low="1"] {
+  animation: blink 0.6s steps(2) infinite;
+}
+
+.arrow {
+  display: inline-block;
+  font-style: normal;
+}
+
+.cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cross i {
+  width: 18px;
+  height: 2px;
+  background: #f4f6f8;
+  box-shadow: 0 0 0 1px #000;
+}
+
+.cross b {
+  width: 4px;
+  height: 4px;
+  background: #f4f6f8;
+  box-shadow: 0 0 0 1px #000;
+}
+
+/* the artificial horizon: two bars that tilt and slide with the quad's attitude */
+.horizon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(44vw, 520px);
+  display: flex;
+  justify-content: space-between;
+}
+
+.horizon i {
+  width: 30%;
+  height: 2px;
+  background: #f4f6f8;
+  box-shadow: 0 0 0 1px #000;
+}
+
+.warn {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 1.15em;
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* the help card and the button bar sit outside the OSD, in the site's own type */
+
+.help {
+  pointer-events: auto;
+  position: absolute;
+  left: clamp(20px, 4vw, 64px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(340px, 80vw);
+  padding: 16px 18px;
+  font-size: 11px;
+  line-height: 1.55;
+  letter-spacing: 0.06em;
+  color: var(--c-ceramic, #e9e6df);
+  background: rgb(7 8 12 / 0.72);
+  border-left: 2px solid var(--c-ion-cyan, #6fe3f2);
+  backdrop-filter: blur(6px);
+}
+
+.help h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--c-ion-cyan, #6fe3f2);
+}
+
+.help p {
+  margin: 0 0 10px;
+}
+
+.help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0 0 10px;
+}
+
+.help dt {
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.help dd {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.bar {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 3.2vh, 30px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bar button,
+.row button {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-ceramic, #e9e6df);
+  padding: 7px 10px;
+  background: rgb(7 8 12 / 0.6);
+  border: 1px solid rgb(111 227 242 / 0.4);
+  cursor: pointer;
+}
+
+.bar button[aria-pressed="true"] {
+  border-color: #ff6a3d;
+  color: #ffb08f;
+}
+
+.bar kbd {
+  margin-left: 6px;
+  opacity: 0.6;
+  font: inherit;
+}
+
+.touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .bar kbd,
+  .help {
+    display: none;
+  }
+  .touch {
+    display: block;
+  }
+  .stick {
+    pointer-events: auto;
+    position: absolute;
+    bottom: 80px;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    background: rgb(7 8 12 / 0.25);
+    touch-action: none;
+  }
+  .stick:first-child {
+    left: 28px;
+  }
+  .stick:last-child {
+    right: 28px;
+  }
+  .stick i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.5);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warn,
+  .volt[data-low="1"] {
+    animation: none;
+  }
+}

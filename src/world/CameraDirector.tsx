@@ -101,6 +101,16 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     const c = cam.current;
     const camera = state.camera as THREE.PerspectiveCamera;
 
+    // flying the FPV drone (drone/DroneFlight.tsx): it owns the camera. Keep the hand-over
+    // state so the pilot camera eases back in from wherever the drone left it.
+    if (mode === "drone") {
+      camera.getWorldDirection(from).multiplyScalar(6).add(camera.position);
+      tmp.fromPos.copy(camera.position);
+      tmp.lastLook.copy(from);
+      c.handoff = 0;
+      return;
+    }
+
     // Keep roughly a 60° horizontal view on portrait phones (capped at 80° vertical).
     const aspect = state.size.width / state.size.height;
     const vfov = aspect >= 1 ? BASE_FOV : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / aspect)));

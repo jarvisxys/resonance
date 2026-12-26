@@ -26,6 +26,8 @@ export const input = {
 export const view = { yaw: 0, arrival: 0 };
 
 const keys = new Set<string>();
+/** whether a key (KeyboardEvent.code) is held: for modes that read keys of their own (the drone) */
+export const isHeld = (code: string) => keys.has(code);
 
 const recompute = () => {
   const k = (...codes: string[]) => codes.some((c) => keys.has(c));

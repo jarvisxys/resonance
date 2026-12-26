@@ -17,6 +17,7 @@ import {
   pass,
   renderOutput,
   screenCoordinate,
+  screenSize,
   screenUV,
   smoothstep,
   time,
@@ -30,6 +31,7 @@ import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { ssr } from "three/addons/tsl/display/SSRNode.js";
 import { useLoad } from "./load";
 import { loaderStage } from "./loader/stage";
+import { FPV } from "./look/fpv";
 import { LOOK } from "./look/look";
 import { cityWarm } from "./look/warm";
 import { useWorld, type Tier } from "./store";
@@ -55,13 +57,26 @@ function grade(input: THREE.Node<"vec4">) {
     const c = input.rgb.toVar();
     // shadows lifted toward a cool near-black, highlights untouched
     c.assign(mix(toVec3(g.lift), vec3(1), c).max(c));
-    // vignette
+    // vignette (the FPV lens darkens its corners much more, like a small wide-angle sensor)
     const fromCentre = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
     c.mulAssign(float(1).sub(smoothstep(0.35, 0.95, fromCentre).mul(g.vignette)));
+    c.mulAssign(float(1).sub(smoothstep(0.42, 0.85, fromCentre).mul(FPV.on.mul(0.55))));
     // film grain, finer than a pixel pattern and moving every frame
     const px = screenCoordinate.xy.floor();
     const n = hash(px.x.add(px.y.mul(4099)).add(time.mul(60).floor().mul(7919))).sub(0.5);
     c.addAssign(n.mul(g.grain).mul(c.length().mul(0.6).add(0.4)));
+    // analog FPV video: softer, less saturated, scanlines, snow that thickens with range and
+    // whole lines breaking up when the link is weak
+    const an = FPV.analog.mul(FPV.on);
+    const lum = c.dot(vec3(0.299, 0.587, 0.114));
+    c.assign(mix(c, mix(vec3(lum), c, 0.72), an));
+    const row = screenCoordinate.y.floor();
+    c.mulAssign(float(1).sub(row.mod(2).mul(0.06).mul(an)));
+    const snow = hash(px.x.mul(1.3).add(px.y.mul(7919.7)).add(time.mul(97).floor().mul(131))).sub(0.5);
+    c.addAssign(vec3(snow).mul(an.mul(FPV.noise.mul(0.9).add(0.06))));
+    const band = hash(row.div(3).floor().add(time.mul(30).floor().mul(17.3)));
+    const tear = smoothstep(float(1).sub(FPV.noise.mul(0.12)), 1, band).mul(an);
+    c.assign(mix(c, vec3(snow.add(0.5)), tear));
     return vec4(c, 1);
   })();
 }
@@ -81,12 +96,20 @@ function cityPipeline(gl: THREE.WebGPURenderer, scene: THREE.Scene, camera: THRE
     );
   }
   const color = scenePass.getTextureNode("output");
+  // the FPV lens (look/fpv.ts): barrel distortion, the corners pulled in, scaled so the
+  // corners still reach the frame's corners; analog video also jitters line by line
+  const aspect = screenSize.x.div(screenSize.y);
+  const p = screenUV.sub(0.5).mul(vec2(aspect, 1));
+  const corner = aspect.mul(aspect).add(1).mul(0.25);
+  const bent = p.mul(float(1).add(FPV.barrel.mul(p.dot(p)))).div(float(1).add(FPV.barrel.mul(corner))).div(vec2(aspect, 1)).add(0.5);
+  const jitter = hash(screenCoordinate.y.floor().add(time.mul(60).floor().mul(31.7))).sub(0.5).mul(FPV.analog.mul(FPV.noise.mul(0.012).add(0.0015)));
+  const uv = mix(screenUV, bent.add(vec2(jitter, 0)), FPV.on);
   // colour split toward the corners: the scene is re-sampled red-out, blue-in
   const ab = uniform(LOOK.grade.aberration);
-  const dir = screenUV.sub(0.5);
-  const reach = dir.length().mul(2).pow(2).mul(ab);
-  const split = (o: number) => color.sample(screenUV.add(dir.normalize().mul(reach.mul(o))));
-  let lit: THREE.Node<"vec4"> = vec4(split(1).r, color.g, split(-1).b, 1);
+  const dir = uv.sub(0.5);
+  const reach = dir.length().mul(2).pow(2).mul(ab.add(FPV.on.mul(0.004)));
+  const split = (o: number) => color.sample(uv.add(dir.normalize().mul(reach.mul(o))));
+  let lit: THREE.Node<"vec4"> = vec4(split(1).r, color.sample(uv).g, split(-1).b, 1);
   let reflections: ReturnType<typeof ssr> | null = null;
   if (withSSR) {
     const wet = scenePass.getTextureNode("wet");

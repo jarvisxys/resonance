@@ -18,6 +18,8 @@ import { TourPanel } from "./hero/TourPanel";
 import { LinePrompt } from "./hud/LinePrompt";
 import { AssemblyPrompt } from "./hud/AssemblyPrompt";
 import { AssemblyLife } from "./assembly/AssemblyLife";
+import { DroneFlight } from "./drone/DroneFlight";
+import { DroneOsd } from "./drone/DroneOsd";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
@@ -159,6 +161,7 @@ export default function World() {
         {/* the Assembly District's live machines load on their own: the city never waits on them */}
         <Suspense fallback={null}>
           <AssemblyLife reducedMotion={reducedMotion} />
+          <DroneFlight reducedMotion={reducedMotion} />
         </Suspense>
         <LoaderStage />
         <CameraDirector reducedMotion={reducedMotion} />
@@ -170,6 +173,8 @@ export default function World() {
           <HeroChoice reducedMotion={reducedMotion} />
         ) : mode === "tour" ? (
           <TourPanel />
+        ) : mode === "drone" ? (
+          <DroneOsd />
         ) : (
           <>
             <p className={`${styles.hint} ${styles.keys}`} aria-hidden="true">
@@ -182,7 +187,7 @@ export default function World() {
             <AssemblyPrompt />
           </>
         ))}
-      {loaded && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

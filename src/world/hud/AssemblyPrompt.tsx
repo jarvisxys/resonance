@@ -37,7 +37,7 @@ export function AssemblyPrompt() {
           <kbd className={styles.key}>F</kbd>
           <span>
             {prompt.label}
-            <span className={styles.where}> · {prompt.kind === "arm" ? "Arm Works" : "Training Gym"}</span>
+            <span className={styles.where}> · {{ arm: "Arm Works", gym: "Training Gym", drone: "Drone Clinic" }[prompt.kind]}</span>
           </span>
         </button>
       )}

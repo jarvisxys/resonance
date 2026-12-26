@@ -10,6 +10,7 @@ import anchorsJson from "./anchors.json";
 import { ASSEMBLY } from "./config";
 import { ArmDriver, type ArmKey, applyPose, clamp, mixPose, POSES, smooth, STAND, walkPose, wob, type Pose } from "./motion";
 import { type Rig, RigPool } from "./rigs";
+import { launch, startDrone } from "../drone/state";
 import { armRise, assemblyAction, assemblyHold, drawGym, gym, useAssembly, type AssemblyPrompt } from "./state";
 
 // The Assembly District, live (idea #40): every machine in district 4 moving in real time.
@@ -129,7 +130,9 @@ export class AssemblyLife {
   private disposers: (() => void)[] = [];
   private zones: { key: Key; inv: THREE.Matrix4; prompt: NonNullable<AssemblyPrompt> }[] = [];
   private armCtl: ((c: Ctx) => void) | null = null;
-  private onAction: Partial<Record<"arm" | "gym", () => void>> = {};
+  private onAction: Partial<Record<"arm" | "gym" | "drone", () => void>> = {};
+  /** the visitor is flying the clinic's drone: the pad stands empty */
+  private flying = false;
 
   constructor(
     scene: THREE.Object3D,
@@ -182,7 +185,8 @@ export class AssemblyLife {
   }
 
   // ---------------------------------------------------------------- per frame
-  update(dt: number, camera: THREE.Camera, pilot: boolean) {
+  update(dt: number, camera: THREE.Camera, pilot: boolean, flying = false) {
+    this.flying = flying;
     const awake = camera.position.distanceTo(this.centre) < ASSEMBLY.awake;
     this.root.visible = awake;
     if (!awake) {
@@ -744,6 +748,18 @@ export class AssemblyLife {
   private clinic(h: THREE.Object3D) {
     const C = ASSEMBLY.clinic;
     const pad = anchor("Ah", "pad");
+    // the flyable quad launches from here (drone/): the pad in ring coordinates, nose to the street
+    const placed = KIT_PLACED.find((p) => (p.key as string) === "Ah");
+    if (pad && placed) {
+      const f = placed.flip ? -1 : 1;
+      launch.s = districtCenter(placed.district) + placed.ds + pad.at[0] * f;
+      launch.z = placed.z + pad.at[2] * f;
+      launch.h = pad.at[1];
+      launch.yaw = f > 0 ? -Math.PI / 2 : Math.PI / 2; // facing the boulevard
+      launch.set = true;
+      this.zones.push({ key: "Ah", inv: new THREE.Matrix4().copy(h.matrix).invert(), prompt: { kind: "drone", label: "Fly the drone" } });
+      this.onAction.drone = () => startDrone();
+    }
     const drones: { rig: Rig; at: THREE.Vector3; hover: boolean; seed: number }[] = [];
     if (pad) {
       const rig = this.spawn("rig_drone", h);
@@ -773,6 +789,7 @@ export class AssemblyLife {
             const vz = (R.position.z - last.z) / Math.max(c.dt, 1e-3);
             R.rotation.set(-vz * 0.12, a * 0.3, vx * -0.12);
           }
+          if (!d.hover) R.scale.setScalar(this.flying ? 1e-3 : C.scale);
           const spin = d.hover ? C.prop : 0;
           for (let k = 0; k < 4; k++) d.rig.get(`drone_prop${k}`).rotation.y += (k % 2 ? -1 : 1) * spin * c.dt * (c.reduced ? 0.3 : 1);
         }

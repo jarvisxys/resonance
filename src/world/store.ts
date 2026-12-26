@@ -1,7 +1,8 @@
 import { create } from "zustand";
 
-/** intro: arrival + hero; pilot: the visitor drives; tour: riding the Loop line. */
-export type Mode = "intro" | "pilot" | "tour";
+/** intro: arrival + hero; pilot: the visitor drives; tour: riding the Loop line;
+ *  drone: flying the Drone Clinic's FPV quad (drone/). */
+export type Mode = "intro" | "pilot" | "tour" | "drone";
 export type Tier = "low" | "medium" | "high";
 export type Backend = "starting" | "webgpu" | "webgl2" | "failed";
 

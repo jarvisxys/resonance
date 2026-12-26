@@ -15,6 +15,9 @@ export function AssemblyLife({ reducedMotion }: { reducedMotion: boolean }) {
   const gltf = useLoader(GLTFLoader, ASSEMBLY.model, withMeshopt);
   const life = useMemo(() => new Life(gltf.scene, reducedMotion), [gltf, reducedMotion]);
   useEffect(() => () => life.dispose(), [life]);
-  useFrame((state, dt) => life.update(dt, state.camera, useWorld.getState().mode === "pilot"));
+  useFrame((state, dt) => {
+    const mode = useWorld.getState().mode;
+    life.update(dt, state.camera, mode === "pilot", mode === "drone");
+  });
   return <primitive object={life.root} />;
 }
