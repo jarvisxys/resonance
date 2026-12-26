@@ -17,7 +17,8 @@ export type KitKey =
   | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb"
   | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb"
   | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc"
-  | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg";
+  | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg"
+  | "Ca" | "Cb" | "Cc" | "Cd" | "Ce" | "Cf" | "Cg" | "Ch" | "Ci" | "Cj";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -445,6 +446,114 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-15.5, 15.5], z: [-10.6, 13.8] },
   },
+  // Broadcast Spire (district 7): the cyber display buildings (idea #36), one of each
+  Ca: {
+    name: "LED-skin tower",
+    ...files("ca"),
+    boxes: [
+      { x: [-10, 10], z: [-8, 8], h: 7 }, // podium
+      { x: [-8, 8], z: [-6, 6], h: 92.6 }, // the LED shaft and crown
+    ],
+    clear: { x: [-10.5, 10.5], z: [-10.8, 8.5] },
+  },
+  Cb: {
+    name: "Screen stack",
+    ...files("cb"),
+    boxes: [
+      { x: [-7, 7], z: [-3.8, 5.2], h: 29 },
+      { x: [-7, -0.6], z: [0, 5.2], h: 34.2 },
+      { x: [2.4, 6.8], z: [-3.2, 1.2], h: 34 },
+    ],
+    clear: { x: [-7.5, 7.5], z: [-5.5, 5.5] },
+  },
+  Cc: {
+    name: "Oasis",
+    ...files("cc"),
+    boxes: [
+      { x: [-8.3, 10.7], z: [-7.3, 7.7], h: 4.7 }, // shops under the lower balcony
+      { x: [-5.1, 7.1], z: [-2.7, 7.1], h: 19.5 }, // the tower
+      { x: [-6.2, -3], z: [-1.8, 1.4], h: 18.3 }, // the lift
+      { x: [-10.9, -5.6], z: [-5.6, 4.4], h: 9.4 }, // the canopy
+    ],
+    clear: { x: [-11.5, 11.5], z: [-9.5, 8.5] },
+  },
+  Cd: {
+    name: "Voxel block",
+    ...files("cd"),
+    boxes: [
+      { x: [-13, 13], z: [-10, 10], h: 0.5 },
+      { x: [7, 12.5], z: [-6, 2], h: 41.5 },
+      { x: [6.4, 13.2], z: [-6.6, -1], h: 34.5 },
+      { x: [-1, 6], z: [-1, 8], h: 62.5 },
+      { x: [-9, -1.6], z: [2, 9.5], h: 47.5 },
+      { x: [-11.6, -2.4], z: [-9.6, -0.9], h: 39.5 },
+      { x: [-13.5, 14.5], z: [-4.7, -1.8], h: 16.2 }, // the train viaduct
+    ],
+    clear: { x: [-14.5, 15], z: [-10.5, 10.5] },
+  },
+  Ce: {
+    name: "Rain tower",
+    ...files("ce"),
+    boxes: [
+      { x: [-7.3, 6.5], z: [-4.4, 5.5], h: 28.2 },
+      { x: [5.5, 9], z: [-3, 4], h: 4 }, // garage
+      { x: [-4.7, 1.7], z: [-2.2, 4.2], h: 34.5 }, // ring sign mast
+    ],
+    clear: { x: [-9.5, 19.5], z: [-8, 6.5] },
+  },
+  Cf: {
+    name: "Gas & market",
+    ...files("cf"),
+    boxes: [
+      { x: [-11, 18], z: [-6.5, 6.5], h: 0.3 },
+      { x: [3, 10], z: [-3, 4], h: 36 }, // tower and drum sign
+      { x: [2, 11.3], z: [-5.8, 4], h: 10 }, // roof bar deck and Metro box
+      { x: [10.7, 17.7], z: [-5.2, 3.2], h: 4.6 }, // diner
+      { x: [-10.5, 3], z: [-5, 6], h: 16.4 }, // market and gas deck
+    ],
+    clear: { x: [-11.5, 18.5], z: [-7.5, 7] },
+  },
+  Cg: {
+    name: "Pharm",
+    ...files("cg"),
+    boxes: [
+      { x: [-7, 7.5], z: [-7.2, 6], h: 0.6 },
+      { x: [-3, 6.6], z: [-5.4, 5.4], h: 10.5 },
+      { x: [-1.3, 5.3], z: [-4, -2], h: 14 }, // the board and the cross
+      { x: [-6.6, -2.4], z: [-5.4, 5.6], h: 5.9 }, // terrace and stair
+    ],
+    clear: { x: [-7.5, 8], z: [-8, 6.5] },
+  },
+  Ch: {
+    name: "Bento corner",
+    ...files("ch"),
+    boxes: [
+      { x: [-6.2, 5.6], z: [-6.4, 5.4], h: 0.7 },
+      { x: [-5.3, 5.3], z: [-5.2, 5.3], h: 12.2 },
+      { x: [-5.9, -4.7], z: [-4, -3.4], h: 10.3 }, // pink sign
+    ],
+    clear: { x: [-6.5, 7], z: [-7.2, 6] },
+  },
+  Ci: {
+    name: "Club",
+    ...files("ci"),
+    boxes: [
+      { x: [-8.4, 8.6], z: [-6, 5.4], h: 1 },
+      { x: [2.3, 8.3], z: [-3.5, 5.1], h: 11.2 },
+      { x: [-8.1, 2.9], z: [-2.7, 5.1], h: 9.5 },
+    ],
+    clear: { x: [-9, 9], z: [-7, 6] },
+  },
+  Cj: {
+    name: "Noodle bar",
+    ...files("cj"),
+    boxes: [
+      { x: [-6.4, 6.6], z: [-6.2, 5.6], h: 0.9 },
+      { x: [-6.4, 3], z: [-2.4, 5.4], h: 10.6 },
+      { x: [2.6, 6], z: [-4.6, 5], h: 5.1 }, // the outside stair
+    ],
+    clear: { x: [-7, 7], z: [-7, 6] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -500,7 +609,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -601,6 +710,19 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Je", district: 6, ds: -70, z: -28, flip: true },
   { key: "Jg", district: 6, ds: 0, z: -27, flip: true },
   { key: "Jf", district: 6, ds: 60, z: -24, flip: true },
+  // Broadcast Spire: the LED-skin tower west of the spire with low blocks round it, the voxel
+  // block east past the station; screen stack, club and rain tower on the window side, the gas
+  // and market block east of the window view
+  { key: "Ca", district: 7, ds: -76, z: 42 },
+  { key: "Cg", district: 7, ds: -76, z: 18 },
+  { key: "Cc", district: 7, ds: -46, z: 22 },
+  { key: "Ch", district: 7, ds: -25, z: 17 },
+  { key: "Cj", district: 7, ds: 21.5, z: 17 },
+  { key: "Cd", district: 7, ds: 64, z: 34 },
+  { key: "Cb", district: 7, ds: -78, z: -22, flip: true },
+  { key: "Ci", district: 7, ds: -52, z: -21, flip: true },
+  { key: "Ce", district: 7, ds: -22, z: -24, flip: true },
+  { key: "Cf", district: 7, ds: 60, z: -22, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
