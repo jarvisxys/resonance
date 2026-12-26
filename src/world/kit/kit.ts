@@ -19,7 +19,8 @@ export type KitKey =
   | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc"
   | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg"
   | "Ca" | "Cb" | "Cc" | "Cd" | "Ce" | "Cf" | "Cg" | "Ch" | "Ci" | "Cj"
-  | "Ga" | "Gb" | "Gc" | "Gd" | "Ge" | "Gf" | "Gg" | "Gh";
+  | "Ga" | "Gb" | "Gc" | "Gd" | "Ge" | "Gf" | "Gg" | "Gh"
+  | "Ha" | "Hb" | "Hc" | "Hd" | "He" | "Hf" | "Hg" | "Hh";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -629,6 +630,83 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-8, 8], z: [-6.5, 6] },
   },
+  // Comms Array (district 9): the contact quarter round the Uplink Gate, one of each
+  Ha: {
+    name: "Uplink Gate",
+    ...files("ha"),
+    boxes: [
+      { x: [-14.4, 14.4], z: [-9.4, 9.4], h: 7.5 }, // the podium
+      { x: [-13, 13], z: [-7, 7], h: 85 }, // the two blades and the lintel
+      { x: [-7, 7], z: [-5, 5.4], h: 100 }, // the blade tops
+      { x: [-6.4, 6.4], z: [-13.6, -4.8], h: 94 }, // the dish (its lower rim is at 83 m)
+    ],
+    clear: { x: [-15, 15], z: [-14.6, 10] },
+  },
+  Hb: {
+    name: "Message Exchange",
+    ...files("hb"),
+    boxes: [
+      { x: [-9.6, 9.6], z: [-8.7, 7.4], h: 6.4 }, // the post hall
+      { x: [-9.6, 9.6], z: [-6.4, 7.4], h: 35.6 },
+      { x: [-5.5, 5.5], z: [-4.5, 6.5], h: 41 }, // the sorting dome
+    ],
+    clear: { x: [-10, 10], z: [-9.2, 8] },
+  },
+  Hc: {
+    name: "Relay 88.1",
+    ...files("hc"),
+    boxes: [
+      { x: [-9.1, 9.1], z: [-6.1, 6.1], h: 7 },
+      { x: [-6, 8], z: [-3.6, 5.6], h: 13.6 },
+      { x: [-6, -4], z: [2, 4], h: 52 }, // the mast (x mirrored from Blender)
+    ],
+    clear: { x: [-9.5, 9.5], z: [-7, 6.5] },
+  },
+  Hd: {
+    name: "Array 7",
+    ...files("hd"),
+    boxes: [
+      { x: [-7.6, 7.6], z: [-6.2, 6], h: 6 },
+      { x: [-7.6, 7.6], z: [-3, 6], h: 52 }, // the wedge (its face slopes back as it rises)
+    ],
+    clear: { x: [-8, 8], z: [-6.6, 6.5] },
+  },
+  He: {
+    name: "Skypost",
+    ...files("he"),
+    boxes: [
+      { x: [-4, 11], z: [-5.4, 6.4], h: 8 }, // the hangar
+      { x: [-12, -3.8], z: [-4.6, 5.1], h: 8.5 }, // the landing deck and stair
+    ],
+    clear: { x: [-12.5, 11.5], z: [-8, 6.8] },
+  },
+  Hf: {
+    name: "Holo Call",
+    ...files("hf"),
+    boxes: [
+      { x: [-8.5, 8.5], z: [-5.6, 5.4], h: 0.3 },
+      { x: [-8.2, 8.2], z: [-4.4, 5], h: 7.7 },
+    ],
+    clear: { x: [-9, 9], z: [-6, 5.8] },
+  },
+  Hg: {
+    name: "Beacon",
+    ...files("hg"),
+    boxes: [
+      { x: [-5.3, 5.3], z: [-5, 5], h: 4 }, // the pavilion
+      { x: [-3, 3], z: [-3, 3], h: 35 },
+    ],
+    clear: { x: [-6, 6], z: [-6, 6] },
+  },
+  Hh: {
+    name: "Postcard Cafe",
+    ...files("hh"),
+    boxes: [
+      { x: [-7, 7], z: [-7, 5.4], h: 0.25 },
+      { x: [-6.6, 6.6], z: [-5.6, 5], h: 7.9 },
+    ],
+    clear: { x: [-7.5, 7.5], z: [-7.5, 5.8] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -684,7 +762,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7, 8];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7, 8, 9];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -809,6 +887,16 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Gh", district: 8, ds: -62, z: -20, flip: true },
   { key: "Gf", district: 8, ds: 0, z: -31, flip: true },
   { key: "Gg", district: 8, ds: 50, z: -19, flip: true },
+  // Comms Array. The Uplink Gate faces the landmark's three dishes across the boulevard, its
+  // dish aimed the same way, at Earth; the window side keeps the dishes' ground (ds +-26) open.
+  { key: "Hc", district: 9, ds: -76, z: 20 },
+  { key: "Hb", district: 9, ds: -42, z: 22 },
+  { key: "Ha", district: 9, ds: 0, z: 32 },
+  { key: "Hd", district: 9, ds: 62, z: 24 },
+  { key: "Hh", district: 9, ds: 86, z: 17 },
+  { key: "He", district: 9, ds: -76, z: -22, flip: true },
+  { key: "Hf", district: 9, ds: -46, z: -19, flip: true },
+  { key: "Hg", district: 9, ds: 46, z: -24, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
