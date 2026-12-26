@@ -16,7 +16,8 @@ export type KitKey =
   | "Wa" | "Wb" | "Wc" | "Wd" | "Na" | "Nb" | "Ra" | "Rb" | "G"
   | "Ta" | "Tb" | "Tc" | "Pa" | "Pb" | "Oa" | "Ob" | "La" | "Lb"
   | "Fa" | "Ua" | "Ub" | "Xa" | "Xb" | "Ia" | "Ib" | "Va" | "Qa" | "Qb"
-  | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc";
+  | "Ya" | "Yb" | "Za" | "Zb" | "Ba" | "Bb" | "Bc"
+  | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -392,6 +393,58 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-6, 6], z: [-9.5, 6] },
   },
+  // ---- Academy Terraces (education): a green campus, one of each.
+  // J a lecture hall under a sloping lawn roof, b library drum, c knowledge tower (the one tall),
+  // d greenhouse lab, e study pods, f campus cafe, g amphitheatre facing the window
+  Ja: {
+    name: "Lecture hall",
+    ...files("ja"),
+    boxes: [
+      { x: [-14.5, 14.5], z: [-7, 9], h: 6.6 }, // auditorium under the sloping lawn roof
+      { x: [-14.5, 14.5], z: [1, 9], h: 12.3 },
+      { x: [-14.5, 14.5], z: [5, 9], h: 18 },
+    ],
+    clear: { x: [-15, 15], z: [-10, 11.3] },
+  },
+  Jb: {
+    name: "Library drum",
+    ...files("jb"),
+    boxes: [{ x: [-10.7, 10.7], z: [-10.7, 10.7], h: 16.6 }],
+    clear: { x: [-11.7, 11.7], z: [-13, 11.7] },
+  },
+  Jc: {
+    name: "Knowledge tower",
+    ...files("jc"),
+    boxes: [{ x: [-6, 6], z: [-6, 6], h: 65 }],
+    clear: { x: [-7, 7], z: [-8.7, 7] },
+  },
+  Jd: {
+    name: "Greenhouse lab",
+    ...files("jd"),
+    boxes: [{ x: [-12.4, 12.4], z: [-6.4, 6.4], h: 8.5 }],
+    clear: { x: [-13, 13], z: [-8, 7] },
+  },
+  Je: {
+    name: "Study pods",
+    ...files("je"),
+    boxes: [{ x: [-13, 13], z: [-7, 7], h: 3.4 }],
+    clear: { x: [-14.3, 13.5], z: [-8.6, 8.8] },
+  },
+  Jf: {
+    name: "Campus cafe",
+    ...files("jf"),
+    boxes: [{ x: [-6.8, 6.8], z: [-5, 5.3], h: 5 }],
+    clear: { x: [-7.5, 7.5], z: [-6.8, 5.8] },
+  },
+  Jg: {
+    name: "Amphitheatre",
+    ...files("jg"),
+    boxes: [
+      { x: [-15, 15], z: [-10, 5], h: 2.8 },
+      { x: [-5.4, 5.4], z: [7.8, 8.6], h: 7.8 },
+    ],
+    clear: { x: [-15.5, 15.5], z: [-10.6, 13.8] },
+  },
 };
 
 function podium(k: string, name: string, half: number): KitType {
@@ -447,7 +500,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -538,6 +591,16 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Ba", district: 5, ds: -40, z: -32, flip: true },
   { key: "Bb", district: 5, ds: 45, z: -18, flip: true },
   { key: "Bc", district: 5, ds: 78, z: -20, flip: true },
+  // ---- Academy Terraces: the library drum and the lecture hall west of the landmark's terraces,
+  // the knowledge tower east (the one tall) with the low greenhouse lab in front of it; the park
+  // along the window: study pods west, the amphitheatre facing Earth in the middle, the cafe east.
+  { key: "Jb", district: 6, ds: -81, z: 26 },
+  { key: "Ja", district: 6, ds: -50, z: 23 },
+  { key: "Jc", district: 6, ds: 68, z: 42 },
+  { key: "Jd", district: 6, ds: 68, z: 18 },
+  { key: "Je", district: 6, ds: -70, z: -28, flip: true },
+  { key: "Jg", district: 6, ds: 0, z: -27, flip: true },
+  { key: "Jf", district: 6, ds: 60, z: -24, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
