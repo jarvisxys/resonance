@@ -32,7 +32,9 @@ const KIND = {
   ".woff2": "font", ".woff": "font", ".ttf": "font", ".otf": "font",
 };
 
-const ALLOWED_LICENCES = new Set(["CC0", "CC-BY-4.0", "Standard", "Own"]);
+const ALLOWED_LICENCES = new Set(["CC0", "CC-BY-4.0", "Standard", "Own", "Unlicensed"]);
+// "Unlicensed": a third-party file used without a licence, by the owner's choice (credited,
+// named on every run). Replace it with licensed or own material before launch.
 
 const fmt = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`);
 const posix = (p) => p.split(sep).join("/");
@@ -92,7 +94,9 @@ const warnings = [];
 
 credits.forEach((c, i) => {
   const where = `credits.json[${i}] (${c.asset ?? "unnamed"})`;
-  if (!ALLOWED_LICENCES.has(c.licence)) errors.push(`${where}: licence "${c.licence}" not allowed (CC0, CC-BY-4.0, Standard, Own)`);
+  if (!ALLOWED_LICENCES.has(c.licence)) errors.push(`${where}: licence "${c.licence}" not allowed (CC0, CC-BY-4.0, Standard, Own, Unlicensed)`);
+  if (c.licence === "Unlicensed")
+    warnings.push(`${where}: used WITHOUT a licence (${(c.files ?? []).join(", ")}); replace before launch`);
   if (c.licence !== "Own") {
     for (const k of ["author", "source", "url"]) if (!c[k]) errors.push(`${where}: missing ${k}`);
   }

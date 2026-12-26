@@ -11,6 +11,7 @@ import { airClear } from "../look/atmosphere";
 import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
+import { LedScreen } from "./LedScreen";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
 // body is an unlit material: baked light + albedo x the city's sky fill + decoded glow.
@@ -151,5 +152,10 @@ function Spinner({ part }: { part: Part }) {
 
 /** The kit buildings load with the city (they stand in the arrival shot). */
 export function KitBuildings() {
-  return <KitModels />;
+  return (
+    <>
+      <KitModels />
+      <LedScreen />
+    </>
+  );
 }

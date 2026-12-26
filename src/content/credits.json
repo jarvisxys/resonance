@@ -306,5 +306,16 @@
     "url": "https://sketchfab.com/3d-models/cbb20b6c0e0f4312bce9ceb0a6bedcd8",
     "licence": "CC-BY-4.0",
     "files": []
+  },
+  {
+    "asset": "LED-skin tower clip (Broadcast Spire): an Attack on Titan fan edit of Eren Yeager, trimmed, re-cut with transitions and compressed for the tower's facade",
+    "author": "Attack on Titan anime (MAPPA / Wit Studio), fan edit by an unknown editor; supplied by Aditya Singh",
+    "source": "Fan edit supplied by the site owner",
+    "url": "https://en.wikipedia.org/wiki/Attack_on_Titan_(TV_series)",
+    "licence": "Unlicensed",
+    "files": [
+      "video/led-tower.webm",
+      "video/led-tower.mp4"
+    ]
   }
 ]
