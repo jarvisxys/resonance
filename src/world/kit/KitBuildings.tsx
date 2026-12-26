@@ -13,14 +13,15 @@ import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
 import { LedScreen } from "./LedScreen";
-import { KitStreamer, farUrl, prepTexture } from "./stream";
+import { KIT_STREAM, KitStreamer, farUrl, prepTexture, uvDensity } from "./stream";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
 // body is an unlit material: baked light + albedo x the city's sky fill + decoded glow.
 // Neon sign faces are a second, additive material. One geometry per type, shared by
 // every copy, so more copies cost draw calls but no download. A node named `*_spin`
 // (the Halo's inner light band) keeps its GLB transform and turns about its local z.
-// Textures start as the small far copies; stream.ts swaps the full bakes in near the camera.
+// Textures start as the small far copies; stream.ts loads, per building, the size the GPU
+// would actually sample at the camera's distance (full only right beside it).
 
 type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; order: number; local: THREE.Matrix4; spin: boolean };
 
@@ -59,7 +60,7 @@ function KitModels() {
   const t = KEYS.map((k) => KIT_TYPES[k]);
   const gltfs = useLoader(GLTFLoader, t.map((x) => x.model), withMeshopt);
   const texes = useLoader(THREE.TextureLoader, t.flatMap((x) => [x.lit, x.emit, x.albedo].map(farUrl)));
-  const gl = useThree((s) => s.gl) as unknown as { initTexture?: (t: THREE.Texture) => void };
+  const gl = useThree((s) => s.gl) as unknown as { initTexture?: (t: THREE.Texture) => void; domElement: HTMLCanvasElement };
 
   const placed = useMemo(
     () =>
@@ -78,8 +79,6 @@ function KitModels() {
       const far = texes.slice(i * 3, i * 3 + 3).map(prepTexture);
       const [lit, emit, albedo] = far;
       const { body, sign, nodes } = makeMaterials(lit, emit, albedo);
-      const spots = placed.filter((p) => p.key === k).map((p) => new THREE.Vector3().setFromMatrixPosition(p.matrix));
-      streamer.add([t[i].lit, t[i].emit, t[i].albedo], nodes, far, spots);
       const list: Part[] = [];
       const scene = gltfs[i].scene;
       scene.updateMatrixWorld(true);
@@ -98,21 +97,33 @@ function KitModels() {
         });
       });
       byKey.set(k, list);
+      // what the streamer needs to pick each map's level: texel density, bounds, copies
+      const box = new THREE.Box3();
+      for (const part of list) {
+        if (!part.geo.boundingBox) part.geo.computeBoundingBox();
+        box.union(part.geo.boundingBox!.clone().applyMatrix4(part.local));
+      }
+      const uvPerM = uvDensity(list, KIT_STREAM.densityQuantile);
+      const copies = placed.filter((p) => p.key === k).map((p) => p.matrix);
+      streamer.add([t[i].lit, t[i].emit, t[i].albedo], nodes, far, uvPerM, box, copies);
     });
     return { parts: byKey, streamer };
     // t is rebuilt each render from the fixed KEYS, so it is no real dependency
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltfs, texes, placed]);
 
-  useFrame(({ camera }, dt) => streamer.update(dt, camera.position, gl));
+  useFrame(({ camera }, dt) => streamer.update(dt, camera, gl));
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __kit: streamer });
+  }, [streamer]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    streamer.start();
+    return () => {
       streamer.dispose();
       for (const list of parts.values()) for (const p of list) p.mat.dispose();
-    },
-    [parts, streamer],
-  );
+    };
+  }, [parts, streamer]);
 
   return (
     <group>
