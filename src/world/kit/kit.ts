@@ -386,10 +386,10 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "C", district: 0, ds: 52, z: 21 },
   { key: "H", district: 0, ds: 0, z: 0 },
   // west of the twins: low walk-ups on the street, mid towers behind, stepping up away
-  { key: "Da", district: 0, ds: -44, z: 18.5 },
+  { key: "Da", district: 0, ds: -45.7, z: 18.5 },
   { key: "Db", district: 0, ds: -86, z: 18.5 },
-  { key: "Ea", district: 0, ds: -67, z: 20 },
-  { key: "Ea", district: 0, ds: -46, z: 45 },
+  { key: "Ea", district: 0, ds: -66.8, z: 20 },
+  { key: "Ea", district: 0, ds: -46.5, z: 45 },
   { key: "Eb", district: 0, ds: -82, z: 47 },
   // east of the twins: walk-up past Kit C, fin tower and walk-up behind, kept low
   { key: "Db", district: 0, ds: 86, z: 18.5 },
@@ -412,8 +412,8 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Wd", district: 1, ds: -67.5, z: 31 },
   { key: "Wa", district: 1, ds: -51, z: 31 },
   { key: "Na", district: 1, ds: -86.8, z: 49 },
-  { key: "Nb", district: 1, ds: -70.3, z: 49 },
-  { key: "Na", district: 1, ds: -53, z: 49 },
+  { key: "Nb", district: 1, ds: -68.3, z: 49 },
+  { key: "Na", district: 1, ds: -50, z: 49 },
   // the pocket garden
   { key: "G", district: 1, ds: -28, z: 31.5 },
   // east of the station lane
@@ -424,7 +424,7 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Wb", district: 1, ds: 71, z: 31 },
   { key: "Wd", district: 1, ds: 87, z: 31 },
   { key: "Nb", district: 1, ds: 57, z: 49 },
-  { key: "Na", district: 1, ds: 75, z: 49 },
+  { key: "Na", district: 1, ds: 75.3, z: 49 },
   // homes on the window side
   { key: "Ra", district: 1, ds: -88, z: -17.5, flip: true },
   { key: "Rb", district: 1, ds: -73.9, z: -17.5, flip: true },
@@ -432,27 +432,20 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Rb", district: 1, ds: -47.5, z: -17.5, flip: true },
   { key: "Ra", district: 1, ds: -35.2, z: -17.5, flip: true },
   { key: "Rb", district: 1, ds: -21.1, z: -17.5, flip: true },
-  // ---- Signal Core: three towers behind four screen podiums (west), lab offices (east),
-  // research pavilions on the window side. Spacing from the models' real extents (>= 3 m apart;
-  // the leaf crown flares to +-16 m).
-  { key: "Ta", district: 2, ds: -86.9, z: 40 },
-  { key: "Tb", district: 2, ds: -63.7, z: 42 },
-  { key: "Tc", district: 2, ds: -36.6, z: 40 },
-  { key: "Pb", district: 2, ds: -86.2, z: 15 },
-  { key: "Pa", district: 2, ds: -66.6, z: 15 },
-  { key: "Pb", district: 2, ds: -47, z: 15 },
-  { key: "Pa", district: 2, ds: -27.4, z: 15 },
-  { key: "Ob", district: 2, ds: 50, z: 20 },
-  { key: "Oa", district: 2, ds: 85, z: 20 },
-  { key: "Ob", district: 2, ds: 67.5, z: 46 },
-  { key: "La", district: 2, ds: 37, z: -19, flip: true },
-  { key: "Lb", district: 2, ds: 59.5, z: -21, flip: true },
-  { key: "La", district: 2, ds: 82.5, z: -19, flip: true },
+  // ---- Signal Core: one tall tower (the leaf crown) with its low screen podium in front, the
+  // lab office east with the second podium low beside it, the two research pavilions on the
+  // window side. One of each, no repeats; the empty lots are left open on purpose.
+  { key: "Tc", district: 2, ds: -55, z: 40 },
+  { key: "Pa", district: 2, ds: -55, z: 15 },
+  { key: "Ob", district: 2, ds: 62, z: 30 },
+  { key: "Pb", district: 2, ds: 85, z: 15 },
+  { key: "La", district: 2, ds: 40, z: -19, flip: true },
+  { key: "Lb", district: 2, ds: 72, z: -21, flip: true },
   // ---- Foundry Bays: the builder's tower west of the four project bays (its platform reaches
   // out over the lofts' side), workshops behind the bays, machine hall and crane yard east;
-  // window side: maker lofts west, the test yard, store blocks east.
+  // window side: maker lofts west, the test yard, the clinic and the parts shop east.
   { key: "Fa", district: 3, ds: -68, z: 32 },
-  { key: "Ua", district: 3, ds: -15, z: 37.5 },
+  { key: "Ua", district: 3, ds: -14, z: 37.5 },
   { key: "Ub", district: 3, ds: 13.2, z: 41 },
   { key: "Xa", district: 3, ds: 55, z: 23 },
   { key: "Xb", district: 3, ds: 79, z: 47 },
@@ -460,8 +453,7 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Ib", district: 3, ds: -66, z: -19, flip: true },
   { key: "Va", district: 3, ds: -28, z: -26, flip: true },
   { key: "Qa", district: 3, ds: 37, z: -16, flip: true },
-  { key: "Qb", district: 3, ds: 55, z: -18.5, flip: true },
-  { key: "Qa", district: 3, ds: 74, z: -16, flip: true },
+  { key: "Qb", district: 3, ds: 60, z: -18.5, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */
