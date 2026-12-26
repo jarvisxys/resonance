@@ -16,6 +16,8 @@ import { Probe } from "./probe/Probe";
 import { HeroChoice } from "./hero/HeroChoice";
 import { TourPanel } from "./hero/TourPanel";
 import { LinePrompt } from "./hud/LinePrompt";
+import { AssemblyPrompt } from "./hud/AssemblyPrompt";
+import { AssemblyLife } from "./assembly/AssemblyLife";
 import { Hud } from "./hud/Hud";
 import { createRenderer, useGpuLossFallback, usePrefersReducedMotion } from "./renderer";
 import { City } from "./ring/City";
@@ -154,6 +156,10 @@ export default function World() {
           <Probe reducedMotion={reducedMotion} />
           <ReadySignal />
         </Suspense>
+        {/* the Assembly District's live machines load on their own: the city never waits on them */}
+        <Suspense fallback={null}>
+          <AssemblyLife reducedMotion={reducedMotion} />
+        </Suspense>
         <LoaderStage />
         <CameraDirector reducedMotion={reducedMotion} />
         <Effects />
@@ -173,6 +179,7 @@ export default function World() {
               Left: move · right: drag to look, tap to hop
             </p>
             <LinePrompt />
+            <AssemblyPrompt />
           </>
         ))}
       {loaded && <Hud reducedMotion={reducedMotion} />}

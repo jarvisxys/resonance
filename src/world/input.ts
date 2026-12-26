@@ -12,6 +12,8 @@ export const input = {
   boost: false,
   hopQueued: false,
   actionQueued: false, // F: use what's in front of you (the Loop line's lift)
+  useQueued: false, // the same F press, for machines that aren't the lift (the Assembly District)
+  up: false, // Space held (raises an arm's tool while driving one)
   camTurn: 0, // Q / E
   lookDX: 0, // accumulated pointer deltas (px), consumed by the camera
   lookDY: 0,
@@ -30,6 +32,7 @@ const recompute = () => {
   input.moveY = (k("KeyW", "ArrowUp") ? 1 : 0) - (k("KeyS", "ArrowDown") ? 1 : 0);
   input.moveX = (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0);
   input.boost = k("ShiftLeft", "ShiftRight");
+  input.up = k("Space");
   input.camTurn = (k("KeyE") ? 1 : 0) - (k("KeyQ") ? 1 : 0);
   if (input.camTurn) input.lastLook = performance.now();
 };
@@ -55,7 +58,7 @@ export function attachInput(surface: HTMLElement, onActivate: () => void) {
     onActivate();
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.code === "Space" && !e.repeat) input.hopQueued = true;
-    if (e.code === "KeyF" && !e.repeat) input.actionQueued = true;
+    if (e.code === "KeyF" && !e.repeat) input.actionQueued = input.useQueued = true;
     keys.add(e.code);
     recompute();
   };

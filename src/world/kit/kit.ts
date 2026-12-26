@@ -20,7 +20,8 @@ export type KitKey =
   | "Ja" | "Jb" | "Jc" | "Jd" | "Je" | "Jf" | "Jg"
   | "Ca" | "Cb" | "Cc" | "Cd" | "Ce" | "Cf" | "Cg" | "Ch" | "Ci" | "Cj"
   | "Ga" | "Gb" | "Gc" | "Gd" | "Ge" | "Gf" | "Gg" | "Gh"
-  | "Ha" | "Hb" | "Hc" | "Hd" | "He" | "Hf" | "Hg" | "Hh";
+  | "Ha" | "Hb" | "Hc" | "Hd" | "He" | "Hf" | "Hg" | "Hh"
+  | "Aa" | "Ab" | "Ac" | "Ad" | "Ae" | "Af" | "Ag" | "Ah";
 
 /** A solid part, in the model's local frame: x and z ranges, height from the floor. */
 type LocalBox = { x: [number, number]; z: [number, number]; h: number };
@@ -630,6 +631,85 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
     ],
     clear: { x: [-8, 8], z: [-6.5, 6] },
   },
+  // Assembly District (district 4): the robotics quarter round the Lattice Spire. Its machines
+  // move live (assembly/life.ts), so the boxes include where the rigs reach.
+  Aa: {
+    name: "Lattice Spire",
+    ...files("aa"),
+    boxes: [
+      { x: [-18.3, 18.3], z: [-18.4, 16], h: 1.6 }, // the base and its floodlights
+      { x: [-13.9, 13.9], z: [-13.9, 13.9], h: 9 }, // the legs and arches
+      { x: [-11.5, 11.5], z: [-11.5, 11.5], h: 18 },
+      { x: [-10.1, 10.1], z: [-10.1, 10.1], h: 33 }, // platform 1
+      { x: [-6.6, 6.6], z: [-6.6, 6.6], h: 61 }, // platform 2
+      { x: [-3.6, 3.6], z: [-3.6, 3.6], h: 99 }, // the shaft and cabin
+      { x: [-1, 1], z: [-1, 1], h: 110 }, // the crane mast; its jib turns 14.5 m round it
+    ],
+    clear: { x: [-18.6, 18.6], z: [-18.7, 16.3] },
+  },
+  Ab: {
+    name: "Arm Works",
+    ...files("ab"),
+    boxes: [
+      { x: [-15.6, 15.3], z: [-11.5, -9.6], h: 0.3 }, // the apron
+      { x: [-15.6, 15.3], z: [-9.6, 9.3], h: 14.6 }, // the hall
+      { x: [-13.2, 13.2], z: [-2.3, 2.3], h: 17.4 }, // the roof monitor
+    ],
+    clear: { x: [-15.9, 15.6], z: [-11.8, 9.6] },
+  },
+  Ac: {
+    name: "Training Gym",
+    ...files("ac"),
+    boxes: [
+      { x: [-16, 16], z: [-10.5, 10], h: 0.3 }, // the deck
+      { x: [-15.1, 15.1], z: [-9.5, 6], h: 1.2 }, // the arena and its barrier
+      { x: [-13, 13], z: [5.9, 7], h: 9.3 }, // the reward screen
+      { x: [-16, -9.2], z: [5.7, 10], h: 4.7 }, // the booth
+    ],
+    clear: { x: [-16.3, 16.3], z: [-10.8, 10.3] },
+  },
+  Ad: {
+    name: "Charge Stack",
+    ...files("ad"),
+    boxes: [
+      { x: [-8.9, 8.9], z: [-6.2, 2.8], h: 0.4 },
+      { x: [-8.4, 7.8], z: [-2.5, 2.4], h: 30 }, // the rack and its lift rails
+      { x: [6.4, 8.4], z: [-4, -2.1], h: 27 }, // the lift car's shaft
+    ],
+    clear: { x: [-9.2, 9.2], z: [-6.5, 3.1] },
+  },
+  Ae: {
+    name: "Frame Gallery",
+    ...files("ae"),
+    boxes: [{ x: [-11.4, 11.4], z: [-8.5, 7.2], h: 12 }],
+    clear: { x: [-11.7, 11.7], z: [-8.8, 7.5] },
+  },
+  Af: {
+    name: "Parts Bazaar",
+    ...files("af"),
+    boxes: [
+      { x: [-13, 13], z: [-6.5, 6], h: 0.3 },
+      { x: [-12.5, 12.5], z: [-4.7, 5.6], h: 4 }, // the stalls under their awnings
+      { x: [-12.5, 12.5], z: [2.9, 5.6], h: 9.9 }, // the back wall and banner
+    ],
+    clear: { x: [-13.3, 13.3], z: [-6.8, 6.3] },
+  },
+  Ag: {
+    name: "Exo Fitting Bay",
+    ...files("ag"),
+    boxes: [{ x: [-9.3, 9.3], z: [-8, 7.3], h: 12 }],
+    clear: { x: [-9.6, 9.6], z: [-8.3, 7.6] },
+  },
+  Ah: {
+    name: "Drone Clinic",
+    ...files("ah"),
+    boxes: [
+      { x: [-12, 12], z: [-8.5, -3.3], h: 0.8 }, // the launch pad's deck
+      { x: [-10.8, 11.2], z: [-3.3, 5.3], h: 6 }, // the clinic
+      { x: [1, 11], z: [-1.1, 5], h: 9 },
+    ],
+    clear: { x: [-12.3, 12.3], z: [-8.8, 5.8] },
+  },
   // Comms Array (district 9): the contact quarter round the Uplink Gate, one of each
   Ha: {
     name: "Uplink Gate",
@@ -762,7 +842,7 @@ export const SAKURA_CROWNS = [
 ] as const;
 
 /** Districts whose buildings are all hand-placed kit pieces: the seeded filler skips them. */
-export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 5, 6, 7, 8, 9];
+export const KIT_CRAFTED: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Where kit buildings stand: district index, distance along the ring from its centre,
  *  and the model origin's distance across (the street front is 8.5 / 6.5 m nearer). */
@@ -897,6 +977,18 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "He", district: 9, ds: -76, z: -22, flip: true },
   { key: "Hf", district: 9, ds: -46, z: -19, flip: true },
   { key: "Hg", district: 9, ds: 46, z: -24, flip: true },
+  // Assembly District. Wall side: the Drone Clinic and the Arm Works on the street with the
+  // Charge Stack rising behind them, the Lattice Spire east of the station (its crane jib
+  // stops at z 44.5, short of the Loop line). Window side: Frame Gallery and Training Gym
+  // west of the landmark, Parts Bazaar and Exo Fitting Bay east of it.
+  { key: "Ah", district: 4, ds: -80, z: 18 },
+  { key: "Ab", district: 4, ds: -46, z: 22 },
+  { key: "Ad", district: 4, ds: -76, z: 34 },
+  { key: "Aa", district: 4, ds: 68, z: 30 },
+  { key: "Ae", district: 4, ds: -80.5, z: -19, flip: true },
+  { key: "Ac", district: 4, ds: -49.5, z: -21, flip: true },
+  { key: "Af", district: 4, ds: 38, z: -16, flip: true },
+  { key: "Ag", district: 4, ds: 67, z: -18, flip: true },
 ];
 
 /** Parts that turn: GLB nodes named `*_spin` rotate about their local z (the ring's axis). */

@@ -11,6 +11,7 @@ import { writeDrive } from "../bot/wheel";
 import { ride } from "../districts/tour";
 import { flying, stepTravel } from "../districts/travel";
 import { groundAt } from "../maglev/decks";
+import { assemblyHold } from "../assembly/state";
 import { stepLift } from "../maglev/lift";
 import { HERO } from "../hero/hero";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
@@ -80,6 +81,9 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
       // a Take-me-to trip is flying the Probe
     } else if (ride.hold) {
       // on the Loop line: the ride places her (districts/tour.ts)
+    } else if (mode === "pilot" && assemblyHold.active) {
+      // driving an Assembly District arm: she waits, balancing, while the stick moves the tool
+      probe.step(dt, IDLE_INPUT, undefined, groundAt);
     } else if (mode === "pilot") {
       stepProbe(dt);
     } else {
