@@ -10,6 +10,9 @@ import { resetRideCam, ridePose, rideCamActive } from "./maglev/rideCam";
 import { aboardTrain, cabinCamera, cabinRoom, lineBlocksCamera } from "./maglev/decks";
 import { liftView } from "./maglev/lift";
 import { HERO } from "./hero/hero";
+import { cometClock, cometFovKick, cometLook, cometTime } from "./comet/flight";
+import { CINEMA, COMET_INTRO, cinemaRate, cinemaShot, restartShot } from "./comet/cinema";
+import { useCinemaVeil } from "./comet/intro";
 import { probe } from "./probe/physics";
 import { input, view } from "./input";
 import { useLoad } from "./load";
@@ -113,7 +116,16 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
 
     // Keep roughly a 60° horizontal view on portrait phones (capped at 80° vertical).
     const aspect = state.size.width / state.size.height;
-    const vfov = aspect >= 1 ? BASE_FOV : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / aspect)));
+    const baseFov = aspect >= 1 ? BASE_FOV : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / aspect)));
+    // the lens widens for a moment as the comet rushes past overhead (comet/flight.ts; not
+    // in the cinematic entry, which watches it from far off)
+    const street = mode === "intro" && !reducedMotion && COMET_INTRO.mode !== "cinema";
+    const vfov = baseFov + (street ? cometFovKick(cometTime()) : 0);
+    // the HUD and the hero choice wait while the cinematic entry runs
+    const veil = mode === "intro" && COMET_INTRO.mode === "cinema" && !reducedMotion && c.t < CINEMA.home[1] - 0.8;
+    if (useCinemaVeil.getState().on !== veil) useCinemaVeil.setState({ on: veil });
+    // leaving the intro mid-shot: the comet is back to real time
+    if (mode !== "intro") cometClock.rate = 1;
     if (Math.abs(camera.fov - vfov) > 0.01) {
       camera.fov = vfov;
       camera.updateProjectionMatrix();
@@ -133,11 +145,16 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     }
 
     if (mode === "intro") {
-      if (useLoad.getState().done) c.t = reducedMotion ? ARRIVAL_S : c.t + dt;
-      const a = clamp(c.t / ARRIVAL_S, 0, 1);
+      // the cinematic entry (comet/cinema.ts) runs a quicker arrival swing, then cuts away
+      // to its own shots of the comet and flies back to this framing
+      const cine = COMET_INTRO.mode === "cinema" && !reducedMotion;
+      const arrivalS = cine ? CINEMA.arrival : ARRIVAL_S;
+      const loaded = useLoad.getState().done;
+      if (loaded) c.t = reducedMotion ? ARRIVAL_S : c.t + dt;
+      const a = clamp(c.t / arrivalS, 0, 1);
       const e = ease(a);
       // after arriving, a slow breathing drift keeps the frame alive
-      const drift = reducedMotion ? 0 : Math.sin(Math.max(0, c.t - ARRIVAL_S) * 0.25) * 0.05 * smooth(0.95, 1, a);
+      const drift = reducedMotion ? 0 : Math.sin(Math.max(0, c.t - arrivalS) * 0.25) * 0.05 * smooth(0.95, 1, a);
       // the camera's path is fixed (from in front of the Probe round to the hero framing),
       // so the Probe is free to turn round and face the visitor at the end
       const yaw = Math.PI + (HERO.endYaw - Math.PI) * e + drift;
@@ -151,9 +168,37 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       toWorld(HERO.ds, HERO.focus.z, HERO.focus.h, far);
       look.lerp(far, smooth(0.25, 0.95, a));
       view.arrival = a;
+      if (cine) {
+        if (loaded && !cometClock.go) {
+          cometClock.delay = CINEMA.cometAt;
+          cometClock.go = true;
+        }
+        cinemaShot(c.t, cometTime(), dt, pos, look);
+        // no roll: the ring stands upright on screen
+        if (c.t >= CINEMA.cutAt && c.t <= CINEMA.home[0]) up.set(0, 1, 0);
+        else upAt(s, up);
+        cometClock.rate = cinemaRate(c.t);
+        // dev: the shot's clock, for review captures, and a replay of the comet shot from
+        // just before the cut: window.__cine()
+        if (process.env.NODE_ENV !== "production") {
+          const w = window as { __tau?: number; __cine?: () => void };
+          w.__tau = c.t;
+          w.__cine ??= () => {
+            restartShot();
+            cam.current.t = CINEMA.cometAt - 0.2;
+            cometClock.start = cometClock.now + 0.2;
+          };
+        }
+      } else {
+        // the comet's beat (comet/flight.ts): look up after it through the ring, round to
+        // the split in front of Earth, and on round the city back to the hero
+        if (a >= 1) cometClock.go = true;
+        if (!reducedMotion) cometLook(cometTime(), dt, pos, s, look);
+      }
 
+      if (!cine) upAt(s, up);
       camera.position.copy(pos);
-      camera.up.copy(upAt(s, up));
+      camera.up.copy(up);
       camera.lookAt(look);
 
       // hand-over state for the pilot camera

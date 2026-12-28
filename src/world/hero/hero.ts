@@ -27,3 +27,7 @@ export const HERO = {
   revealAt: 0.3,
   revealS: 3.4,
 } as const;
+
+/** How far into its opening clip the hero starts (s); the cinematic entry (comet/cinema.ts)
+ *  sets it so the Watcher's arm is up, pointing at the sky, as the comet appears. */
+export const HERO_CUE = { clipAt: 0 };

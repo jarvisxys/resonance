@@ -264,7 +264,14 @@ export function buildLayout(seed = 1729): Layout {
 }
 
 let cached: Layout | null = null;
-export const getLayout = () => (cached ??= buildLayout());
+export const getLayout = () => {
+  if (!cached) {
+    cached = buildLayout();
+    // dev: the city's footprints and colliders for review scripts
+    if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") Object.assign(window, { __layout: cached });
+  }
+  return cached;
+};
 
 export const WALL_Z = HALF_WIDTH;
 export const nearbyBuildings = (s: number) => {

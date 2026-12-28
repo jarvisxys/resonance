@@ -9,7 +9,8 @@ import { floorCut } from "../maglev/structure";
 import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./textures";
 import { getLayout } from "./layout";
-import { makeFloorMaterial } from "../look/floor";
+import { FLOOR_LOOK, makeFloorMaterial } from "../look/floor";
+import { RING_WALL } from "./RingWall";
 
 const SEGMENTS = 900; // ~2.2 m per segment along the ring
 
@@ -65,8 +66,10 @@ export function Surface() {
     const floor = pieces.length === 1 ? pieces[0] : mergeGeometries(pieces, false)!;
     const strip = (z: number, w: number) =>
       band({ z: z + w / 2, h: 0.03 }, { z: z - w / 2, h: 0.03 }, () => [0, 0], (s) => upAt(s));
-    const streetEdges = [strip(STREET, 0.22), strip(-STREET, 0.22)];
-    const windowRail = cut ? [railLine(WINDOW_EDGE + 0.1, 1.15)] : [strip(WINDOW_EDGE + 0.4, 0.3), railLine(WINDOW_EDGE + 0.1, 1.15)];
+    // with the glass road the edges are light channels under the glass (look/roadEnergy.ts)
+    const streetEdges = FLOOR_LOOK.glass ? [] : [strip(STREET, 0.22), strip(-STREET, 0.22)];
+    // the Blender ring module (RingWall.tsx) brings its own window sill and rail
+    const windowRail = RING_WALL.enabled ? [] : cut ? [railLine(WINDOW_EDGE + 0.1, 1.15)] : [strip(WINDOW_EDGE + 0.4, 0.3), railLine(WINDOW_EDGE + 0.1, 1.15)];
     // Habitat wall on the +z side, facing the street (-z).
     // Edge order top -> bottom so the winding faces -z (u = +s, v = down).
     const wall = band(
@@ -111,7 +114,7 @@ export function Surface() {
   return (
     <group>
       <mesh geometry={geos.floor} material={mats.floor} />
-      <mesh geometry={geos.wall} material={mats.wall} />
+      {!RING_WALL.enabled && <mesh geometry={geos.wall} material={mats.wall} />}
       {[...geos.streetEdges, ...geos.windowRail].map((g, i) => (
         <mesh key={i} geometry={g} material={mats.cyanLine} />
       ))}

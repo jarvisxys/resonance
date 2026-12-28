@@ -476,11 +476,18 @@ export class PointCloudHologram {
   }
 
   /** Start building (from the reveal bone outward). */
-  build() {
+  /** Start the build; `clipAt` (s) starts the opening clip that far in (the cinematic entry
+   *  starts the Watcher's sign partway, so he points at the sky as the comet comes). */
+  build(clipAt = 0) {
     if (this.revealT >= 0) return;
     this.revealT = 0;
     // the first clip starts with the build, so the motion she appears in is always the opening one
     this.restart();
+    const act = this.actions[this.current];
+    if (act && clipAt > 0) {
+      act.time = clipAt;
+      this.playing = clipAt;
+    }
   }
 
   private restart() {

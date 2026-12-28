@@ -1,10 +1,11 @@
 import * as THREE from "three/webgpu";
-import { float, mix, smoothstep, texture, uv, vec2, vec3 } from "three/tsl";
+import { abs, float, fract, fwidth, max, min, mix, smoothstep, texture, uv, vec2, vec3 } from "three/tsl";
 import { colors } from "@/styles/tokens";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET } from "../ring/geometry";
 import type { Layout } from "../ring/layout";
 import { rng } from "../ring/rng";
 import { ATLAS_COLS, ATLAS_ROWS, FLOOR_TILE, type CityTextures } from "../ring/textures";
+import { roadEnergy } from "./roadEnergy";
 
 // The wet street (phase 3, refs: rain-soaked Tokyo streets, the SMSY mirror floor).
 //   puddles    low-frequency noise picks out standing water; it is dark, mirror-smooth and
@@ -16,6 +17,21 @@ import { ATLAS_COLS, ATLAS_ROWS, FLOOR_TILE, type CityTextures } from "../ring/t
 // The floor's UVs are (s, z) / FLOOR_TILE (ring/Surface.tsx), so metres come straight out.
 
 export const FLOOR_LOOK = {
+  /** the glass road (phase 3 step 2, ref: the SMSY mirror floor): black glass, the boulevard
+   *  a near mirror, the rest a touch softer with a quiet tile grid; the energy lines run
+   *  under it (roadEnergy.ts). Overrides `wet`. Off for now (2026-12-27): the screen-space
+   *  reflections smeared round the Probe; Aditya will revisit the glass and energy lines later. */
+  glass: false,
+  glassColor: "#030406",
+  /** roughness: boulevard, the rest, the tile seams */
+  glassRough: [0.035, 0.11, 0.32] as const,
+  /** reflectivity (SSR weight): boulevard, the rest, the seams */
+  glassReflect: [0.92, 0.7, 0.25] as const,
+  /** tile size (m) off the boulevard, and seam width (m) */
+  glassTile: 2.4,
+  glassSeam: 0.03,
+  /** the light pools on glass (they also show in its reflections, so a little less) */
+  glassPools: 0.75,
   /** standing water + mirror reflections: off for now (it did not yet read like the refs);
    *  the work stays here for a later pass of phase 3. Off = dry stone with the light pools. */
   wet: false,
@@ -251,6 +267,20 @@ export function makeFloorMaterial(tex: CityTextures, layout: Layout) {
   const poolUv = vec2(sz.x.div(CIRCUMFERENCE), sz.y.add(HALF_WIDTH).div(2 * HALF_WIDTH));
   const pools = texture(poolsTex, poolUv).rgb.mul(F.pools);
   m.emissiveNode = texture(tex.floor.emissive).rgb.mul(1.4).add(pools.mul(mix(float(1), float(0.7), wet)));
+
+  if (F.glass) {
+    // the boulevard (|z| < STREET) is one polished sheet; elsewhere glass tiles with fine seams
+    const road = smoothstep(STREET + 0.4, STREET - 0.2, abs(sz.y));
+    const cell = fract(sz.div(F.glassTile));
+    const edge = min(min(cell.x, cell.oneMinus().x), min(cell.y, cell.oneMinus().y)).mul(F.glassTile);
+    const aa = max(fwidth(edge), 0.002);
+    const seam = smoothstep(aa.add(F.glassSeam), aa.negate().add(F.glassSeam), edge).mul(road.oneMinus());
+    const glassCol = vec3(...new THREE.Color(F.glassColor).toArray());
+    m.colorNode = mix(glassCol, glassCol.mul(2.2), seam);
+    m.roughnessNode = mix(mix(float(F.glassRough[1]), float(F.glassRough[0]), road), float(F.glassRough[2]), seam);
+    m.metalnessNode = mix(mix(float(F.glassReflect[1]), float(F.glassReflect[0]), road), float(F.glassReflect[2]), seam);
+    m.emissiveNode = pools.mul(F.glassPools).add(roadEnergy(sz));
+  }
 
   // dev-only views for tuning: ?look=wet (puddle mask) or ?look=pools (the lightmap alone)
   const debug = process.env.NODE_ENV !== "production" ? new URLSearchParams(window.location.search).get("look") : null;

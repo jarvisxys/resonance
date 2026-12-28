@@ -27,7 +27,7 @@ export const LOOK = {
   },
   /** Screen-space reflections on the wet floor (high tier only). */
   ssr: {
-    /** off while the wet floor is off (look/floor.ts FLOOR_LOOK.wet) */
+    /** for the glass road (look/floor.ts FLOOR_LOOK.glass); off while that is off */
     enabled: false,
     /** render size relative to the screen */
     scale: 0.5,

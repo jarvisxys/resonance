@@ -18,6 +18,10 @@
   animation: rise 0.9s ease-out 4.6s both; /* after the hologram has built */
 }
 
+.choice.quick {
+  animation-delay: 0.4s;
+}
+
 .tour {
   width: min(400px, calc(100vw - 32px));
   animation: rise 0.6s ease-out both;

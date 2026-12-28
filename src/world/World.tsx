@@ -29,6 +29,10 @@ import { CityAir } from "./look/CityAir";
 import { Space } from "./look/Space";
 import { cityWarm } from "./look/warm";
 import { Motes } from "./look/Motes";
+import { Comet } from "./comet/Comet";
+import { COMET_INTRO, useCinemaVeil } from "./comet/intro";
+import { RingShield } from "./ring/RingShield";
+import { RingWall } from "./ring/RingWall";
 import { Surface } from "./ring/Surface";
 import { TIERS, pinnedTier, useWorld, type Tier } from "./store";
 import styles from "./world.module.css";
@@ -78,6 +82,7 @@ export default function World() {
   const wrap = useRef<HTMLDivElement>(null);
   const { mode, tier, backend, setMode, setTier, setBackend } = useWorld();
   const loaded = useLoad((s) => s.done);
+  const veil = useCinemaVeil((s) => s.on);
   const [pinned] = useState(pinnedTier);
 
   // WebGL2 is forced by ?gl=webgl2 (to check the fallback on any machine) or after
@@ -150,6 +155,8 @@ export default function World() {
         {/* one boundary: the loader only hands over once the city and the Probe are both in */}
         <Suspense fallback={null}>
           <Surface />
+          <RingWall />
+          <RingShield />
           <City />
           <KitBuildings />
           <SakuraLife reducedMotion={reducedMotion} />
@@ -163,6 +170,7 @@ export default function World() {
           <AssemblyLife reducedMotion={reducedMotion} />
           <DroneFlight reducedMotion={reducedMotion} />
         </Suspense>
+        <Comet reducedMotion={reducedMotion} />
         <LoaderStage />
         <CameraDirector reducedMotion={reducedMotion} />
         <Effects />
@@ -170,7 +178,7 @@ export default function World() {
 
       {loaded &&
         (mode === "intro" ? (
-          <HeroChoice reducedMotion={reducedMotion} />
+          !veil && <HeroChoice reducedMotion={reducedMotion} quick={COMET_INTRO.mode === "cinema"} />
         ) : mode === "tour" ? (
           <TourPanel />
         ) : mode === "drone" ? (
@@ -187,7 +195,7 @@ export default function World() {
             <AssemblyPrompt />
           </>
         ))}
-      {loaded && mode !== "drone" && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && !veil && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

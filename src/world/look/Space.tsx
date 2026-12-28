@@ -28,6 +28,7 @@ import {
   uniform,
   vec3,
 } from "three/tsl";
+import { STRIKES, STRIKE_LOOK } from "../comet/strike";
 
 // Space beyond the ring's open side (phase 3): the reason the city is in orbit.
 //   sky    one dome that rides with the camera, drawn on the GPU: three layers of stars
@@ -62,6 +63,35 @@ export const SPACE = {
 };
 
 const v3 = (v: THREE.Vector3) => vec3(v.x, v.y, v.z);
+
+/** The comet's strikes on Earth (comet/strike.ts): on the surface, or in the air above it. */
+function strikeLight(cloud: THREE.Node<"float"> | null) {
+  const K = STRIKE_LOOK;
+  let sum: THREE.Node<"vec3"> = vec3(0, 0, 0);
+  for (const S of STRIKES) {
+    const a = S.age;
+    const on = a.greaterThanEqual(0).select(float(1), float(0));
+    const d = positionWorld.sub(S.pos).length();
+    const flash = exp(a.mul(-1.1)).mul(float(1).sub(exp(a.mul(-14))));
+    if (cloud) {
+      // the hot core, a wide glow the clouds catch, a shockwave running round the sphere
+      const core = exp(d.div(K.core).pow(2).negate()).mul(flash).mul(3.2);
+      const wide = exp(d.div(K.wide).negate()).mul(exp(a.div(-K.glow))).mul(cloud.mul(0.9).add(0.35)).mul(0.5);
+      const R = float(K.ring).mul(float(1).sub(exp(a.mul(-K.ringSlow))));
+      const ring = exp(d.sub(R).div(K.ringWidth).pow(2).negate())
+        .mul(exp(a.mul(-0.45)))
+        .mul(smoothstep(0, 0.25, a))
+        .mul(cloud.mul(0.8).add(0.4))
+        .mul(0.9);
+      sum = sum.add(S.color.mul(core.add(wide).add(ring)).mul(on));
+    } else {
+      const air = exp(d.div(K.air).pow(2).negate()).mul(flash).mul(1.6)
+        .add(exp(d.div(K.air * 1.8).negate()).mul(exp(a.mul(-0.3))).mul(0.25));
+      sum = sum.add(S.color.mul(air).mul(on));
+    }
+  }
+  return sum;
+}
 const c3 = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 
 /** One star layer on the direction sphere: cells of 1/n, one candidate star per cell. */
@@ -146,7 +176,7 @@ function earthMaterial(day: THREE.Texture, data: THREE.Texture, ready: THREE.Uni
     const fres = pow(float(1).sub(max(dot(n, V), 0)), 3.5);
     const rim = c3(E.rim).mul(fres).mul(smoothstep(-0.45, 0.5, ndl).mul(0.9).add(0.1)).mul(1.4);
     const shine = dayC.mul(c3("#7f9ccc")).mul(night).mul(E.earthshine);
-    return dayPart.add(lights).add(shine).add(rim);
+    return dayPart.add(lights).add(shine).add(rim).add(strikeLight(cloud));
   })();
   m.opacityNode = ready;
   return m;
@@ -166,7 +196,7 @@ function haloMaterial(ready: THREE.UniformNode<"float", number>) {
     const V = normalize(cameraPosition.sub(positionWorld));
     const edge = pow(max(dot(n, V), 0), 6).mul(0.9);
     const side = smoothstep(-0.5, 0.6, dot(n, v3(SPACE.sun))).mul(0.85).add(0.15);
-    return c3(SPACE.earth.rim).mul(edge).mul(side).mul(ready);
+    return c3(SPACE.earth.rim).mul(edge).mul(side).add(strikeLight(null).mul(edge.mul(0.8).add(0.2))).mul(ready);
   })();
   return m;
 }

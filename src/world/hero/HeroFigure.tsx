@@ -9,7 +9,7 @@ import { HoloMeters } from "../holo/HoloMeters";
 import { PointCloudHologram } from "../holo/PointCloudHologram";
 import { view } from "../input";
 import { frameAt } from "../ring/geometry";
-import { HERO } from "./hero";
+import { HERO, HERO_CUE } from "./hero";
 import { FIGURE_BASE_Y, FIGURES, METERS, type HeroFigureId } from "./heroFigures";
 
 // The hero: a figure of light on the Docking Hub stage, facing the street, that builds
@@ -48,7 +48,7 @@ export function HeroFigure({ id, reducedMotion }: { id: HeroFigureId; reducedMot
   useFrame((_, dt) => {
     if (view.arrival >= HERO.revealAt) {
       if (reducedMotion) holo.built();
-      else holo.build();
+      else holo.build(HERO_CUE.clipAt);
     }
     holo.update(Math.min(dt, 1 / 20));
     meters?.update(dt, holo.shown);

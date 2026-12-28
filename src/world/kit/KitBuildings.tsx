@@ -13,6 +13,7 @@ import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
 import { LedScreen } from "./LedScreen";
+import { cometLightNode } from "../comet/light";
 import { KIT_STREAM, KitStreamer, farUrl, prepTexture, uvDensity } from "./stream";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
@@ -28,22 +29,23 @@ type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; order: number; loc
 const KEYS = [...new Set(KIT_PLACED.map((p) => p.key))] as KitKey[];
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 
-function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Texture) {
+export function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Texture, look: typeof KIT_LOOK = KIT_LOOK) {
   // one node per map, shared by both materials, so swapping its texture swaps it everywhere
   const nodes = [texture(lit), texture(emit), texture(albedo)] as TextureNode[];
   const [tLit, tEmit, tAlbedo] = nodes;
   // glow: stored as e / (1 + e), back to e = r / (1 - r)
   const r = tEmit.rgb;
-  const glow = r.div(float(1).sub(r).max(1 / KIT_LOOK.glowCap)).min(KIT_LOOK.glowCap).mul(KIT_LOOK.glowGain);
+  const glow = r.div(float(1).sub(r).max(1 / look.glowCap)).min(look.glowCap).mul(look.glowGain);
 
   // the same sky fill as the scene's hemisphere light: lilac from the ring's axis, deep
   // space from the floor ("up" points from the surface toward the axis)
   const up = vec3(positionWorld.x.negate(), positionWorld.y.negate(), 0).normalize();
   const w = normalWorld.dot(up).mul(0.5).add(0.5);
-  const sky = mix(lin(colors.deepSpace), lin(colors.hazeLilac), w).mul(KIT_LOOK.fill);
+  const sky = mix(lin(colors.deepSpace), lin(colors.hazeLilac), w).mul(look.fill);
 
   const body = new THREE.MeshBasicNodeMaterial();
-  body.colorNode = tLit.rgb.mul(KIT_LOOK.litGain).add(tAlbedo.rgb.mul(sky)).add(glow);
+  // + the comet's light as it passes (comet/light.ts)
+  body.colorNode = tLit.rgb.mul(look.litGain).add(tAlbedo.rgb.mul(sky.add(cometLightNode()))).add(glow);
 
   // additive like the city's holo signs: faded by the air, never fogged toward a colour
   const sign = new THREE.MeshBasicNodeMaterial({
@@ -52,7 +54,7 @@ function makeMaterials(lit: THREE.Texture, emit: THREE.Texture, albedo: THREE.Te
     depthWrite: false,
     fog: false,
   });
-  sign.colorNode = glow.mul(KIT_LOOK.signGain).mul(airClear());
+  sign.colorNode = glow.mul(look.signGain).mul(airClear());
   return { body, sign, nodes };
 }
 
