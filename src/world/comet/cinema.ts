@@ -5,7 +5,7 @@ import { COMET_INTRO } from "./intro";
 
 export { COMET_INTRO };
 
-// The cinematic entry: another way into the site, kept beside the street one (flight.ts's
+// The cinematic entry: the default way into the site, kept beside the street one (flight.ts's
 // cometLook) so the two can be compared; COMET_INTRO.mode picks (dev: ?intro=cinema|street).
 //
 //   1  the Probe     the loader hands over in front of the Probe; the arrival swing (a

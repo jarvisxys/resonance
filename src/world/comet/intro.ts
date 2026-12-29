@@ -1,9 +1,10 @@
 import { create } from "zustand";
 
-/** Which entry runs after the loader: the street one (comet/flight.ts cometLook, the
- *  default) or the cinematic one (comet/cinema.ts). Dev: ?intro=cinema|street. */
+/** Which entry runs after the loader: the cinematic one (comet/cinema.ts, the default since
+ *  2026-12-30) or the street one (comet/flight.ts cometLook, archived to compare again in the
+ *  last phase). Dev: ?intro=cinema|street. */
 export const COMET_INTRO = {
-  mode: "street" as "street" | "cinema",
+  mode: "cinema" as "street" | "cinema",
 };
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
   const q = new URLSearchParams(window.location.search).get("intro");

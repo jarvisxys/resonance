@@ -25,9 +25,11 @@ import { CIRCUMFERENCE, RADIUS } from "./geometry";
 export const RING_WALL = {
   /** off: the old flat textured wall band and window rail come back (ring/Surface.tsx) */
   enabled: true,
-  /** the finish: "a" ceramic (dimmed 2026-12-27). Graphite "b" is baked and kept in
-   *  D:\RESONANCE_assets\blender\export\kit\archive_ring_2026-12-27 (kit_to_web.py RBs RBt RBp brings it back) */
-  style: "a" as "a" | "b",
+  /** the wall: "c" dark shell with a pale rib every module (2026-12-30: calm, minimal, behind
+   *  the city). Archived, to look at again in the last phase (dev ?wall=a): "a" ceramic decks
+   *  (its files stay in public/). Graphite "b" sits in
+   *  D:\RESONANCE_assets\blender\export\kit\archive_ring_2026-12-27 (kit_to_web.py RBs RBt RBp) */
+  style: "c" as "a" | "b" | "c",
   /** the window side: "open" rim with emitter blades (a pylon every 100 m), "glass" the first
    *  build's full-height glass frames (kept to compare; ?win=glass in dev), "none" just the floor edge */
   window: "open" as "open" | "glass" | "none",
@@ -42,6 +44,8 @@ export const RING_WALL = {
   /** the bake's light and glow on the site, against the kit buildings' (kit.ts KIT_LOOK) */
   litGain: 1,
   glowGain: 0.75,
+  /** the shell wall (c) sits further back still: a darker skin, their few lines kept */
+  shell: { litGain: 0.4, glowGain: 0.9 },
   glass: {
     /** tint seen straight on, and toward the edges (fresnel) */
     tint: "#8fa6c8",
@@ -63,7 +67,18 @@ const windowKind = (): typeof RING_WALL.window => {
   }
   return RING_WALL.window;
 };
-const key = (v: Variant) => (v[0] === "w" ? `r${v}` : `r${RING_WALL.style}${v}`);
+const wallStyle = (): typeof RING_WALL.style => {
+  if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+    const q = new URLSearchParams(window.location.search).get("wall");
+    if (q === "a" || q === "b" || q === "c") return q;
+  }
+  return RING_WALL.style;
+};
+// read once per page load (the dev ?wall= switch reloads the page)
+const STYLE = wallStyle();
+const key = (v: Variant) => (v[0] === "w" ? `r${v}` : `r${STYLE}${v}`);
+/** the shell wall has no glass; the decks walls and the window side do */
+const hasGlass = (v: Variant) => v[0] === "w" || STYLE === "a" || STYLE === "b";
 const files = (v: Variant) => ({
   model: `/models/kit-${key(v)}.glb`,
   glass: `/models/kit-${key(v)}-glass.glb`,
@@ -144,7 +159,7 @@ const VARIANTS = [...new Set(Array.from({ length: RING_WALL.modules }, (_, i) =>
 
 function RingModules() {
   const f = VARIANTS.map(files);
-  const gltfs = useLoader(GLTFLoader, f.flatMap((x) => [x.model, x.glass]), withMeshopt);
+  const gltfs = useLoader(GLTFLoader, f.flatMap((x, i) => (hasGlass(VARIANTS[i]) ? [x.model, x.glass] : [x.model])), withMeshopt);
   const texes = useLoader(THREE.TextureLoader, f.flatMap((x) => x.maps.map(farUrl)));
   const gl = useThree((s) => s.gl) as unknown as { initTexture?: (t: THREE.Texture) => void; domElement: HTMLCanvasElement };
 
@@ -164,9 +179,12 @@ function RingModules() {
     const streamer = new KitStreamer();
     const glass = glassMaterial();
     const pieces = new Map<Variant, Piece[]>();
+    let g = 0; // the next model in gltfs
     VARIANTS.forEach((v, i) => {
       const far = texes.slice(i * 3, i * 3 + 3).map(prepTexture);
-      const look = { ...KIT_LOOK, litGain: KIT_LOOK.litGain * RING_WALL.litGain, glowGain: KIT_LOOK.glowGain * RING_WALL.glowGain };
+      const shell = v[0] !== "w" && STYLE === "c";
+      const G = shell ? RING_WALL.shell : RING_WALL;
+      const look = { ...KIT_LOOK, litGain: KIT_LOOK.litGain * G.litGain, glowGain: KIT_LOOK.glowGain * G.glowGain };
       const { body, sign, nodes } = makeMaterials(far[0], far[1], far[2], look);
       const list: Piece[] = [];
       const add = (scene: THREE.Object3D, mat: (m: THREE.Mesh) => [THREE.Material, number]) => {
@@ -178,8 +196,8 @@ function RingModules() {
           list.push({ geo: fan(mesh.geometry, mesh.matrixWorld), mat: m, order });
         });
       };
-      add(gltfs[i * 2].scene, (m) => ((m.material as THREE.Material).name === "glow" ? [sign, 2] : [body, 0]));
-      add(gltfs[i * 2 + 1].scene, () => [glass, 1]);
+      add(gltfs[g++].scene, (m) => ((m.material as THREE.Material).name === "glow" ? [sign, 2] : [body, 0]));
+      if (hasGlass(v)) add(gltfs[g++].scene, () => [glass, 1]);
       pieces.set(v, list);
       const baked = list.filter((p) => p.mat !== glass).map((p) => ({ geo: p.geo, local: new THREE.Matrix4() }));
       const box = new THREE.Box3();
