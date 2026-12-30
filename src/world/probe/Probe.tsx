@@ -10,16 +10,16 @@ import { Ghost } from "../bot/ghost";
 import { writeDrive } from "../bot/wheel";
 import { ride } from "../districts/tour";
 import { flying, stepTravel } from "../districts/travel";
-import { groundAt } from "../maglev/decks";
 import { assemblyHold } from "../assembly/state";
 import { viewFocus } from "../focus";
 import { stepLift } from "../maglev/lift";
 import { HERO } from "../hero/hero";
+import { probeAway } from "./away";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { view } from "../input";
 import { useLoad } from "../load";
 import { useWorld } from "../store";
-import { probe, probeDrive, probeView, stepProbe } from "./physics";
+import { groundAll, probe, probeDrive, probeView, stepProbe } from "./physics";
 
 // Places the Probe on the ring and feeds its body and face from the wheel physics.
 
@@ -82,7 +82,9 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
 
   useFrame((state, dt) => {
     const lifted = stepLift(dt, mode === "pilot" && !flying(), reducedMotion);
-    if (lifted) {
+    if (probeAway.hold) {
+      // something else steps or places her (the tether's elevator: elevator/elevator.ts)
+    } else if (lifted) {
       // a Loop line lift is carrying her up (or down) its shaft
     } else if (stepTravel(dt)) {
       // a Take-me-to trip is flying the Probe
@@ -90,13 +92,13 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
       // on the Loop line: the ride places her (districts/tour.ts)
     } else if (mode === "pilot" && (assemblyHold.active || viewFocus.active)) {
       // driving an Assembly District arm, or viewing the Foundry Press: she waits, balancing
-      probe.step(dt, IDLE_INPUT, undefined, groundAt);
+      probe.step(dt, IDLE_INPUT, undefined, groundAll);
     } else if (mode === "pilot") {
       stepProbe(dt);
     } else {
       // waiting: balance in place; once the arrival settles, turn round to face the visitor
       const face = mode === "intro" && view.arrival > 0.82;
-      probe.step(dt, IDLE_INPUT, undefined, groundAt);
+      probe.step(dt, IDLE_INPUT, undefined, groundAll);
       if (face) {
         const faceYaw = HERO.endYaw + Math.PI; // toward the camera
         const diff = Math.atan2(Math.sin(faceYaw - probe.yaw), Math.cos(faceYaw - probe.yaw));
@@ -107,9 +109,18 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
     probeDrive.canSleep = mode === "pilot";
 
     const { pos, f, u, r, m } = tmp;
-    toWorld(probe.s, probe.z, probe.h, pos);
-    upAt(probe.s, u);
-    f.copy(tangentAt(probe.s, f)).multiplyScalar(Math.cos(probe.yaw)).addScaledVector(ACROSS, Math.sin(probe.yaw));
+    if (probeAway.frame) {
+      // a flat local frame (the sky deck): x along s, y up, z across
+      const F = probeAway.frame;
+      pos.set(probe.s - probeAway.s0, probe.h, probe.z).applyMatrix4(F);
+      u.setFromMatrixColumn(F, 1);
+      tmp.to.setFromMatrixColumn(F, 2);
+      f.setFromMatrixColumn(F, 0).multiplyScalar(Math.cos(probe.yaw)).addScaledVector(tmp.to, Math.sin(probe.yaw));
+    } else {
+      toWorld(probe.s, probe.z, probe.h, pos);
+      upAt(probe.s, u);
+      f.copy(tangentAt(probe.s, f)).multiplyScalar(Math.cos(probe.yaw)).addScaledVector(ACROSS, Math.sin(probe.yaw));
+    }
     r.crossVectors(f, u);
     m.makeBasis(f, u, r);
     if (root.current) {

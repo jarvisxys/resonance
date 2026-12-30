@@ -72,7 +72,7 @@ function buildStatic() {
   const m = new THREE.Matrix4();
   LANDMARKS.forEach((lm, i) => {
     const c = districtCenter(i);
-    for (const p of lm.parts) groups.get(p.role)!.push(partGeometry(p, lm.accent, partFrame(c, p, m)));
+    for (const p of lm.parts) if (!p.hidden) groups.get(p.role)!.push(partGeometry(p, lm.accent, partFrame(c, p, m)));
   });
   return mergeByRole(groups);
 }

@@ -36,6 +36,8 @@ export type Part = Shape & {
   power?: number;
   /** Blocks the Probe. Default: grounded, opaque parts taller than 1.2 m. */
   solid?: boolean;
+  /** Not drawn: only its footprint counts (a collider for a crafted model drawn elsewhere). */
+  hidden?: boolean;
 };
 
 /** A cluster of parts that turns about the local up axis at `at` (orbiting screens, rings). */
@@ -58,7 +60,7 @@ export type Landmark = {
 
 // ---------------------------------------------------------------- shorthands
 
-type Opt = Partial<Pick<Part, "rot" | "color" | "power" | "solid">>;
+type Opt = Partial<Pick<Part, "rot" | "color" | "power" | "solid" | "hidden">>;
 type At = [number, number, number];
 
 export const box = (at: At, w: number, d: number, h: number, role: Role, o: Opt = {}): Part => ({

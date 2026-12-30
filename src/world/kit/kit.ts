@@ -453,11 +453,12 @@ export const KIT_TYPES: Record<KitKey, KitType> = {
   Ca: {
     name: "LED-skin tower",
     ...files("ca"),
+    // widened 1.5x in both directions (2026-12-30; building_c_cyber.py LED_SCALE)
     boxes: [
-      { x: [-10, 10], z: [-8, 8], h: 7 }, // podium
-      { x: [-8, 8], z: [-6, 6], h: 92.6 }, // the LED shaft and crown
+      { x: [-15, 15], z: [-12, 12], h: 7 }, // podium
+      { x: [-12, 12], z: [-9, 9], h: 92.6 }, // the LED shaft and crown
     ],
-    clear: { x: [-10.5, 10.5], z: [-10.8, 8.5] },
+    clear: { x: [-15.5, 15.5], z: [-14.8, 12.5] },
   },
   Cb: {
     name: "Screen stack",
@@ -943,14 +944,15 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Je", district: 6, ds: -70, z: -28, flip: true },
   { key: "Jg", district: 6, ds: 0, z: -27, flip: true },
   { key: "Jf", district: 6, ds: 60, z: -24, flip: true },
-  // Broadcast Spire: the LED-skin tower west of the spire with low blocks round it, the voxel
-  // block east past the station; screen stack, club and rain tower on the window side, the gas
-  // and market block east of the window view
+  // Broadcast Spire: the LED-skin tower west of the portal tower with low blocks round it, the
+  // voxel block east past the station; screen stack, club and rain tower on the window side, the
+  // bento corner and noodle bar across the street from the portal (2026-12-31: moved from beside
+  // it, then 6 m east, off the rain tower), the gas and market block east of them
   { key: "Ca", district: 7, ds: -76, z: 42 },
   { key: "Cg", district: 7, ds: -76, z: 18 },
   { key: "Cc", district: 7, ds: -46, z: 22 },
-  { key: "Ch", district: 7, ds: -25, z: 17 },
-  { key: "Cj", district: 7, ds: 21.5, z: 17 },
+  { key: "Ch", district: 7, ds: -1.9, z: -17, flip: true }, // 7 m clear of the rain tower
+  { key: "Cj", district: 7, ds: 16.3, z: -17, flip: true },
   { key: "Cd", district: 7, ds: 64, z: 34 },
   { key: "Cb", district: 7, ds: -78, z: -22, flip: true },
   { key: "Ci", district: 7, ds: -52, z: -21, flip: true },

@@ -20,6 +20,10 @@ import { AssemblyPrompt } from "./hud/AssemblyPrompt";
 import { FoundryHud } from "./hud/FoundryHud";
 import { FoundryScreen } from "./foundry/FoundryScreen";
 import { useFoundry } from "./foundry/state";
+import { TowerModels } from "./towers/TowerModels";
+import { TetherRide } from "./elevator/TetherRide";
+import { ElevatorHud } from "./hud/ElevatorHud";
+import { PortalTower } from "./portal/PortalTower";
 import { AssemblyLife } from "./assembly/AssemblyLife";
 import { DroneFlight } from "./drone/DroneFlight";
 import { DroneOsd } from "./drone/DroneOsd";
@@ -174,6 +178,13 @@ export default function World() {
           <AssemblyLife reducedMotion={reducedMotion} />
           <DroneFlight reducedMotion={reducedMotion} />
         </Suspense>
+        <Suspense fallback={null}>
+          <PortalTower reducedMotion={reducedMotion} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <TowerModels reducedMotion={reducedMotion} />
+          <TetherRide reducedMotion={reducedMotion} />
+        </Suspense>
         <FoundryScreen reducedMotion={reducedMotion} />
         <Comet reducedMotion={reducedMotion} />
         <LoaderStage />
@@ -188,6 +199,8 @@ export default function World() {
           <TourPanel />
         ) : mode === "drone" ? (
           <DroneOsd />
+        ) : mode === "elevator" ? (
+          <ElevatorHud aboard />
         ) : (
           <>
             {!viewing && (
@@ -203,9 +216,10 @@ export default function World() {
               </>
             )}
             <FoundryHud />
+            <ElevatorHud aboard={false} />
           </>
         ))}
-      {loaded && mode !== "drone" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && mode !== "elevator" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

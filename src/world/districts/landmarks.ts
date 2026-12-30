@@ -29,10 +29,6 @@ function aimedDish(ds: number, z: number, h: number, r: number, depth: number, t
   return parts;
 }
 
-/** Light rings up a tapered column. */
-const columnRings = (ds: number, z: number, r0: number, r1: number, height: number, at: number[], tube = 0.12): Part[] =>
-  at.map((h) => torus([ds, z, h], r0 + (r1 - r0) * (h / height) + tube, tube, "glow"));
-
 // ---------------------------------------------------------------- 0 Docking Hub: hero
 
 const dockingHub: Landmark = {
@@ -45,11 +41,10 @@ const dockingHub: Landmark = {
     torus([0, 20, 1.4], 7.55, 0.06, "glow"),
     cyl([0, 20, 1.4], 2.2, 0.2, "glow", { power: 0.8 }),
     ...range(6, (i) => box([Math.cos((i / 6) * TAU) * 8.8, 20 + Math.sin((i / 6) * TAU) * 8.8, 0.7], 0.6, 0.6, 1.1, "dark", { solid: false })),
-    // docking lift: the column ships ride up to the axis
-    cyl([0, 46, 0], 7, 6, "dark"),
-    cyl([0, 46, 0], 4, 170, "dark", { rTop: 2.6, seg: 24 }),
-    ...columnRings(0, 46, 4, 2.6, 170, [20, 50, 80, 110, 140]),
-    sphere([0, 46, 171.5], 1.6, "glow", { power: 1.5 }),
+    // docking lift: the space-elevator tether, a crafted model (towers/, a ride: elevator/); the
+    // colliders of its station and of the call pylon by the doors
+    cyl([0, 46, 0], 9.5, 6, "dark", { hidden: true, solid: true }),
+    box([2.05, 35.2, 0], 0.5, 0.4, 1.5, "dark", { hidden: true, solid: true }),
   ],
   // behind the stage for the lift; across the street so the hero camera has room
   // (and the window onto space opens up behind the visitor)
@@ -227,36 +222,15 @@ const academyTerraces: Landmark = {
 
 // ---------------------------------------------------------------- 7 Broadcast Spire: posts
 
-const SCREENS = 8;
 const broadcastSpire: Landmark = {
   accent: colors.pulseMagenta,
   parts: [
-    cyl([0, 30, 0], 10, 1, "ceramic", { seg: 8 }),
-    cyl([0, 30, 1], 7, 140, "dark", { rTop: 0.5, seg: 8 }),
-    ...columnRings(0, 30, 7, 0.5, 140, [20, 45, 70, 95, 120], 0.14),
-    cyl([0, 30, 141], 0.3, 30, "dark", { seg: 6 }),
-    sphere([0, 30, 171], 1.2, "glow", { power: 1.6 }),
-    // where you stand: the screens orbit around this disc
-    cyl([0, -16, 0], 3, 0.25, "ceramic", { seg: 48 }),
-    torus([0, -16, 0.25], 3.03, 0.06, "glow"),
+    // the portal tower: a crafted model (portal/). These boxes sit inside its stone and shard so the
+    // camera keeps out; Lyra's own walls, the ramp and the steps are portal/ground.ts
+    box([1, 42, 0], 21, 16, 124, "dark", { hidden: true, solid: true }),
+    box([13, 40, 0], 7.6, 6.6, 50, "dark", { hidden: true, solid: true }),
   ],
-  spinners: [
-    {
-      at: [0, -16, 0],
-      speed: 0.12,
-      parts: range(SCREENS, (i) => {
-        const a = (i / SCREENS) * TAU;
-        const x = Math.cos(a) * 8;
-        const z = Math.sin(a) * 8;
-        const face = Math.atan2(x, z);
-        return [
-          box([x, z, 2.6], 4.4, 0.2, 2.7, "dark", { rot: [0, face, 0] }),
-          box([x * 0.985, z * 0.985, 2.8], 4, 0.06, 2.3, "glow", { rot: [0, face, 0], power: 0.32 }),
-        ];
-      }),
-    },
-  ],
-  clear: [{ ds: [-14, 14], z: [18, 44] }],
+  clear: [{ ds: [-19.5, 21.5], z: [10, 58] }],
 };
 
 // ---------------------------------------------------------------- 8 Resonance Core: music + multiplayer

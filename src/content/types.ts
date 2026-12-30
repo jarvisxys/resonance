@@ -87,10 +87,15 @@ export type EducationStage = {
   detail: string;
 };
 
+/** One social link: one glass display in Aditya's social world (through Broadcast Spire's portal), one row on /lite. */
 export type Post = {
   platform: string;
+  /** the account's name on that platform, as shown on the screen (e.g. "@jarvisxys") */
+  handle?: string;
+  /** a post to feature, or a line about the account */
   title: string;
   date: string; // ISO yyyy-mm-dd
+  /** where the screen's Open button goes: the post, or the profile */
   href: string;
 };
 

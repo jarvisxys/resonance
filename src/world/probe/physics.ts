@@ -2,13 +2,15 @@ import type * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, wrapS } from "../ring/geometry";
 import { nearbyBuildings } from "../ring/layout";
 import { makeDrive, pushEvent } from "../bot/drive";
-import { REST, WheelBody, type Collider } from "../bot/wheel";
+import { REST, WheelBody, type Collider, type Ground } from "../bot/wheel";
 import { input, view } from "../input";
 import { collideLine, groundAt } from "../maglev/decks";
+import { collidePortal, portalGround } from "../portal/ground";
 
 // The world's Probe: a self-balancing wheel body (bot/wheel.ts) on the unrolled ring, with
-// 2D box collisions against the buildings and the street edges, and the Loop line's
-// platforms and train floors as raised ground (maglev/decks.ts).
+// 2D box collisions against the buildings and the street edges, and raised ground: the Loop
+// line's platforms and train floors (maglev/decks.ts), the portal tower's landing, ramp and steps
+// (portal/ground.ts).
 
 export { REST };
 export const PROBE_RADIUS = 0.42;
@@ -62,17 +64,26 @@ const collide: Collider = (b) => {
     nx += line.nx;
     nz += line.nz;
   }
+  // the portal tower's walls, and steps that need a hop (portal/ground.ts)
+  const portal = collidePortal(b);
+  if (portal) {
+    nx += portal.nx;
+    nz += portal.nz;
+  }
   if (!nx && !nz) return null;
   const l = Math.hypot(nx, nz);
   return { nx: nx / l, nz: nz / l };
 };
+
+/** everything that raises the ground under her */
+export const groundAll: Ground = (b) => Math.max(groundAt(b), portalGround(b));
 
 export function stepProbe(dt: number) {
   probe.step(
     dt,
     { moveX: input.moveX, moveY: input.moveY, boost: input.boost, hop: input.hopQueued, camYaw: view.yaw },
     collide,
-    groundAt,
+    groundAll,
   );
   input.hopQueued = false;
 }

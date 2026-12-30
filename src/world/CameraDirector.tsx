@@ -105,13 +105,20 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     const c = cam.current;
     const camera = state.camera as THREE.PerspectiveCamera;
 
-    // flying the FPV drone (drone/DroneFlight.tsx): it owns the camera. Keep the hand-over
-    // state so the pilot camera eases back in from wherever the drone left it.
-    if (mode === "drone") {
+    // flying the FPV drone (drone/DroneFlight.tsx), or riding the tether (elevator/elevator.ts):
+    // they own the camera. Keep the hand-over state so the pilot camera eases back in from
+    // wherever they left it.
+    if (mode === "drone" || mode === "elevator") {
       camera.getWorldDirection(from).multiplyScalar(6).add(camera.position);
       tmp.fromPos.copy(camera.position);
       tmp.lastLook.copy(from);
       c.handoff = 0;
+      if (mode === "elevator") {
+        // the ride hands back with the camera behind her, at the usual distance
+        c.yaw = c.yawS = probe.yaw;
+        c.pitch = c.pitchS = PITCH.rest;
+        c.dist = c.distS = c.distCol = DIST.rest;
+      }
       return;
     }
 
