@@ -17,6 +17,9 @@ import { HeroChoice } from "./hero/HeroChoice";
 import { TourPanel } from "./hero/TourPanel";
 import { LinePrompt } from "./hud/LinePrompt";
 import { AssemblyPrompt } from "./hud/AssemblyPrompt";
+import { FoundryHud } from "./hud/FoundryHud";
+import { FoundryScreen } from "./foundry/FoundryScreen";
+import { useFoundry } from "./foundry/state";
 import { AssemblyLife } from "./assembly/AssemblyLife";
 import { DroneFlight } from "./drone/DroneFlight";
 import { DroneOsd } from "./drone/DroneOsd";
@@ -83,6 +86,7 @@ export default function World() {
   const { mode, tier, backend, setMode, setTier, setBackend } = useWorld();
   const loaded = useLoad((s) => s.done);
   const veil = useCinemaVeil((s) => s.on);
+  const viewing = useFoundry((s) => s.focus);
   const [pinned] = useState(pinnedTier);
 
   // WebGL2 is forced by ?gl=webgl2 (to check the fallback on any machine) or after
@@ -170,6 +174,7 @@ export default function World() {
           <AssemblyLife reducedMotion={reducedMotion} />
           <DroneFlight reducedMotion={reducedMotion} />
         </Suspense>
+        <FoundryScreen reducedMotion={reducedMotion} />
         <Comet reducedMotion={reducedMotion} />
         <LoaderStage />
         <CameraDirector reducedMotion={reducedMotion} />
@@ -185,17 +190,22 @@ export default function World() {
           <DroneOsd />
         ) : (
           <>
-            <p className={`${styles.hint} ${styles.keys}`} aria-hidden="true">
-              WASD move · drag to look · scroll zoom · Shift boost · Space hop
-            </p>
-            <p className={`${styles.hint} ${styles.touch}`} aria-hidden="true">
-              Left: move · right: drag to look, tap to hop
-            </p>
-            <LinePrompt />
-            <AssemblyPrompt />
+            {!viewing && (
+              <>
+                <p className={`${styles.hint} ${styles.keys}`} aria-hidden="true">
+                  WASD move · drag to look · scroll zoom · Shift boost · Space hop
+                </p>
+                <p className={`${styles.hint} ${styles.touch}`} aria-hidden="true">
+                  Left: move · right: drag to look, tap to hop
+                </p>
+                <LinePrompt />
+                <AssemblyPrompt />
+              </>
+            )}
+            <FoundryHud />
           </>
         ))}
-      {loaded && mode !== "drone" && !veil && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

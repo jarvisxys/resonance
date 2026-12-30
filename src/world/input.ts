@@ -12,7 +12,8 @@ export const input = {
   boost: false,
   hopQueued: false,
   actionQueued: false, // F: use what's in front of you (the Loop line's lift)
-  useQueued: false, // the same F press, for machines that aren't the lift (the Assembly District)
+  useQueued: false, // the same F press, for machines that aren't the lift (read it with takeUse)
+  useAt: 0, // performance.now() of that press
   up: false, // Space held (raises an arm's tool while driving one)
   camTurn: 0, // Q / E
   lookDX: 0, // accumulated pointer deltas (px), consumed by the camera
@@ -20,6 +21,15 @@ export const input = {
   zoom: 0, // accumulated wheel delta, consumed by the camera
   lastLook: -1e9, // performance.now() of the last manual camera move
 };
+
+/** An F press for a machine (Assembly District, Foundry Press): true once per press, and only
+ *  while it is fresh, so a press made elsewhere never fires something you walk up to later.
+ *  Call it only when you have something to offer. */
+export function takeUse(maxAge = 400) {
+  if (!input.useQueued) return false;
+  input.useQueued = false;
+  return performance.now() - input.useAt < maxAge;
+}
 
 /** Written by CameraDirector: camera yaw in heading space (read by the physics) and
  *  arrival-shot progress 0..1 (read by the Probe, which turns to face you at the end). */
@@ -60,7 +70,10 @@ export function attachInput(surface: HTMLElement, onActivate: () => void) {
     onActivate();
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.code === "Space" && !e.repeat) input.hopQueued = true;
-    if (e.code === "KeyF" && !e.repeat) input.actionQueued = input.useQueued = true;
+    if (e.code === "KeyF" && !e.repeat) {
+      input.actionQueued = input.useQueued = true;
+      input.useAt = performance.now();
+    }
     keys.add(e.code);
     recompute();
   };

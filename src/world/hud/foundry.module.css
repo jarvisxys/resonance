@@ -1,0 +1,209 @@
+/* The Foundry Press's project card: a thin-ruled glass panel beside the framed screen
+   (right side on wide screens, a bottom sheet on phones), in the HUD's type. */
+
+.card {
+  position: absolute;
+  z-index: 4;
+  right: clamp(16px, 3vw, 44px);
+  top: 50%;
+  width: min(380px, 34vw);
+  transform: translateY(-50%);
+  display: grid;
+  gap: 12px;
+  padding: 22px 22px 18px;
+  color: var(--c-ceramic);
+  background: linear-gradient(160deg, rgb(10 16 28 / 0.78), rgb(7 8 12 / 0.7));
+  border: 1px solid rgb(111 227 242 / 0.4);
+  border-left: 2px solid var(--c-signal-orange);
+  box-shadow: 0 0 40px rgb(111 227 242 / 0.12);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  touch-action: pan-y;
+  animation: slide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translate(18px, -50%);
+  }
+}
+
+.kicker {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ion-cyan);
+}
+
+.kicker span {
+  color: rgb(230 236 245 / 0.55);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(22px, 2.2vw, 30px);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  margin: -6px 0 0;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: 14px;
+  color: #6fe3f2;
+}
+
+.meta {
+  margin: -4px 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(230 236 245 / 0.65);
+}
+
+.summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgb(240 243 250 / 0.9);
+}
+
+.result {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-signal-orange);
+}
+
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stack li {
+  padding: 4px 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid rgb(111 227 242 / 0.35);
+}
+
+.links {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.links a {
+  color: var(--c-ion-cyan);
+  text-decoration: none;
+  border-bottom: 1px solid rgb(111 227 242 / 0.4);
+}
+
+.links a:hover,
+.links a:focus-visible {
+  border-color: var(--c-ion-cyan);
+  outline: none;
+}
+
+.controls {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.controls button {
+  min-width: 36px;
+  height: 32px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 14px;
+  color: var(--c-ceramic);
+  background: rgb(111 227 242 / 0.08);
+  border: 1px solid rgb(111 227 242 / 0.45);
+  cursor: pointer;
+}
+
+.controls button:hover,
+.controls button:focus-visible {
+  border-color: var(--c-ion-cyan);
+  background: rgb(111 227 242 / 0.18);
+  outline: none;
+}
+
+.controls .back {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.back kbd {
+  font: inherit;
+  color: var(--c-ion-cyan);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  background: rgb(230 236 245 / 0.25);
+}
+
+.dots i[data-on] {
+  background: var(--c-signal-orange);
+}
+
+@media (max-width: 720px), (orientation: portrait) {
+  .card {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 46vh;
+    overflow-y: auto;
+    transform: none;
+    animation-name: sheet;
+  }
+
+  @keyframes sheet {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

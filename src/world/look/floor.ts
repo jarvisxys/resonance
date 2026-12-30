@@ -6,6 +6,7 @@ import type { Layout } from "../ring/layout";
 import { rng } from "../ring/rng";
 import { ATLAS_COLS, ATLAS_ROWS, FLOOR_TILE, type CityTextures } from "../ring/textures";
 import { roadEnergy } from "./roadEnergy";
+import { makeMirror } from "./mirror";
 
 // The wet street (phase 3, refs: rain-soaked Tokyo streets, the SMSY mirror floor).
 //   puddles    low-frequency noise picks out standing water; it is dark, mirror-smooth and
@@ -290,12 +291,23 @@ export function makeFloorMaterial(tex: CityTextures, layout: Layout) {
   }
 
 
+  // the mirror floor (look/mirror.ts): the same floor with the city's mirror image over it,
+  // for the tiers that draw the mirror (ring/Surface.tsx picks the material)
+  const mirror = makeMirror(noise, sz);
+  const mm = new THREE.MeshStandardNodeMaterial();
+  mm.copy(m);
+  mm.emissiveNode = (m.emissiveNode as THREE.Node<"vec3">).add(mirror.node);
+
   return {
     material: m,
+    mirrorMaterial: mm,
+    mirror,
     dispose() {
       poolsTex.dispose();
       noise.dispose();
       m.dispose();
+      mm.dispose();
+      mirror.dispose();
     },
   };
 }

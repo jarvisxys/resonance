@@ -1,3 +1,4 @@
+import type * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, wrapS } from "../ring/geometry";
 import { nearbyBuildings } from "../ring/layout";
 import { makeDrive, pushEvent } from "../bot/drive";
@@ -14,6 +15,9 @@ export const PROBE_RADIUS = 0.42;
 
 /** What the Probe's body and face react to (see bot/drive.ts). */
 export const probeDrive = makeDrive();
+/** her model's root in the scene (set by probe/Probe.tsx), for things that draw her, such as
+ *  her outline on the Foundry's big screen as she drives through it (foundry/pass.ts) */
+export const probeView: { root: THREE.Object3D | null } = { root: null };
 export const probe = new WheelBody((e) => pushEvent(probeDrive, e));
 
 // Dev-only handle for automated checks (scripts/look.mjs, collision tests).

@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { texture, uniform } from "three/tsl";
-import { input, view } from "../input";
+import { input, takeUse, view } from "../input";
 import { probe } from "../probe/physics";
 import { frameAt, toWorld } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
@@ -224,10 +224,7 @@ export class AssemblyLife {
     }
     const cur = useAssembly.getState().prompt;
     if (hit?.label !== cur?.label) useAssembly.setState({ prompt: hit });
-    if (input.useQueued) {
-      input.useQueued = false;
-      if (hit) assemblyAction.queued = true;
-    }
+    if (hit && takeUse()) assemblyAction.queued = true;
     if (assemblyAction.queued) {
       assemblyAction.queued = false;
       if (hit) this.onAction[hit.kind]?.();

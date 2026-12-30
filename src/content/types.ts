@@ -44,13 +44,25 @@ export type Paper = {
   links: Link[];
 };
 
+/** A project's clip for the big screen (Foundry Bays): files under public/ (VP9 WebM first, H.264 MP4 as
+ *  the fallback), a poster frame, or still images shown as a slow slideshow when there is no clip. */
+export type ProjectMedia = { webm?: string; mp4?: string; poster?: string; images?: string[] };
+
+/** The list's order is the order of importance: the first comes up first on the big screen. */
 export type Project = {
   title: string;
+  /** a short line under the title ("A digital twin of Phoenix for solar EVs") */
+  subtitle?: string;
   year: number;
   role: string;
   stack: string[];
   summary: string;
+  /** one result or number worth showing ("92% success", "won X") */
+  result?: string;
+  /** the result cut to a few words for the big screen's print (falls back to result, then role) */
+  tagline?: string;
   links: Link[];
+  media?: ProjectMedia;
 };
 
 export type Robot = {

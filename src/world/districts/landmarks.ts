@@ -119,25 +119,12 @@ const signalCore: Landmark = {
 };
 
 // ---------------------------------------------------------------- 3 Foundry Bays: projects
-
-const bay = (x: number): Part[] => [
-  box([x, 16, 9], 11, 10, 0.8, "dark"),
-  box([x - 5.2, 16, 0], 0.6, 10, 9, "ceramic"),
-  box([x + 5.2, 16, 0], 0.6, 10, 9, "ceramic"),
-  box([x, 20.7, 0], 11, 0.6, 9, "dark"),
-  // the door frame that lights when the bay powers on
-  box([x, 11.1, 8.55], 10.4, 0.12, 0.15, "glow"),
-  box([x - 5.05, 11.1, 0], 0.15, 0.12, 8.6, "glow"),
-  box([x + 5.05, 11.1, 0], 0.15, 0.12, 8.6, "glow"),
-  // the machine
-  cyl([x, 16.5, 0], 2.2, 0.6, "ceramic"),
-  torus([x, 16.5, 0.6], 2.25, 0.06, "glow", { power: 0.6 }),
-  box([x, 16.5, 0.6], 3, 3, 3.5, "dark", { rot: [0, Math.PI / 4, 0], solid: true }),
-];
+// The block-out bays are gone: the projects now play on the big screen at the boulevard's edge
+// on the window side (src/world/foundry), so the district's centre is left to its buildings.
 
 const foundryBays: Landmark = {
   accent: "#F4EFE6",
-  parts: [...[-18, -6, 6, 18].flatMap(bay), box([0, 22, 9.8], 48, 3, 1.2, "ceramic")],
+  parts: [],
 };
 
 // ---------------------------------------------------------------- 4 Assembly District: robotics

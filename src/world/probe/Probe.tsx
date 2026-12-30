@@ -12,13 +12,14 @@ import { ride } from "../districts/tour";
 import { flying, stepTravel } from "../districts/travel";
 import { groundAt } from "../maglev/decks";
 import { assemblyHold } from "../assembly/state";
+import { viewFocus } from "../focus";
 import { stepLift } from "../maglev/lift";
 import { HERO } from "../hero/hero";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { view } from "../input";
 import { useLoad } from "../load";
 import { useWorld } from "../store";
-import { probe, probeDrive, stepProbe } from "./physics";
+import { probe, probeDrive, probeView, stepProbe } from "./physics";
 
 // Places the Probe on the ring and feeds its body and face from the wheel physics.
 
@@ -59,6 +60,12 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
   }, [mode]);
 
   const ghost = useMemo(() => new Ghost(), []);
+  useEffect(() => {
+    probeView.root = root.current;
+    return () => {
+      probeView.root = null;
+    };
+  }, []);
   const tmp = useMemo(
     () => ({
       pos: new THREE.Vector3(),
@@ -81,8 +88,8 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
       // a Take-me-to trip is flying the Probe
     } else if (ride.hold) {
       // on the Loop line: the ride places her (districts/tour.ts)
-    } else if (mode === "pilot" && assemblyHold.active) {
-      // driving an Assembly District arm: she waits, balancing, while the stick moves the tool
+    } else if (mode === "pilot" && (assemblyHold.active || viewFocus.active)) {
+      // driving an Assembly District arm, or viewing the Foundry Press: she waits, balancing
       probe.step(dt, IDLE_INPUT, undefined, groundAt);
     } else if (mode === "pilot") {
       stepProbe(dt);

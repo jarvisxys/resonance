@@ -456,5 +456,17 @@
       "video/led-tower.webm",
       "video/led-tower.mp4"
     ]
+  },
+  {
+    "asset": "SOLARIS-Twin project clip (the big screen at Foundry Bays): Aditya's own recording of his Unity + Cesium digital twin of Phoenix, graded, framed and compressed for the screen. The city imagery is Google Maps Photorealistic 3D Tiles streamed through Cesium ion; their attribution stays in frame.",
+    "author": "Aditya Singh (recording); imagery: Google Maps via Cesium ion",
+    "source": "Own work",
+    "url": "https://github.com/jarvisxys/solaris-vipv",
+    "licence": "Own",
+    "files": [
+      "video/projects/solaris-twin.webm",
+      "video/projects/solaris-twin.mp4",
+      "images/projects/solaris-twin-poster.webp"
+    ]
   }
 ]

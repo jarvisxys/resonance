@@ -17,6 +17,7 @@ import { probe } from "./probe/physics";
 import { input, view } from "./input";
 import { useLoad } from "./load";
 import { useWorld } from "./store";
+import { viewFocus } from "./focus";
 
 // Arrival: the shot opens on the Probe's face as it powers on, then swings around
 // it and pulls back until it looks across the street at the Docking Hub's hologram
@@ -250,6 +251,8 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     c.riding = false;
 
     // ---- pilot: input ----
+    // viewing something (the Foundry Press): the framed shot owns the view, drags are dropped
+    if (viewFocus.active) input.lookDX = input.lookDY = input.zoom = 0;
     c.yaw += input.lookDX * 0.0045 + input.camTurn * 2.2 * dt;
     c.pitch = clamp(c.pitch + input.lookDY * 0.0035, PITCH.min, PITCH.max);
     c.dist = clamp(c.dist * Math.exp(input.zoom * 0.0012), DIST.min, DIST.max);
@@ -336,6 +339,14 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
       c.handoff = Math.min(1, c.handoff + dt / 1.3);
       look.lerpVectors(from, look, ease(c.handoff));
       pos.lerpVectors(tmp.fromPos, pos, ease(c.handoff));
+    }
+
+    // glide to (and back from) a framed shot (focus.ts)
+    viewFocus.k = clamp(viewFocus.k + (viewFocus.active ? dt : -dt) / viewFocus.glide, 0, 1);
+    if (viewFocus.k > 0) {
+      const k = reducedMotion ? (viewFocus.active ? 1 : 0) : ease(viewFocus.k);
+      pos.lerp(viewFocus.pos, k);
+      look.lerp(viewFocus.look, k);
     }
 
     camera.position.copy(pos);

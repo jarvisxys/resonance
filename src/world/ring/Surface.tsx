@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useMemo } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { colors } from "@/styles/tokens";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, WINDOW_EDGE, toWorld, upAt } from "./geometry";
@@ -11,6 +12,8 @@ import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./te
 import { getLayout } from "./layout";
 import { FLOOR_LOOK, makeFloorMaterial } from "../look/floor";
 import { RING_WALL } from "./RingWall";
+import { SKIP_LAYER, mirrorOn, mirrorState } from "../look/mirror";
+import { useWorld } from "../store";
 
 const SEGMENTS = 900; // ~2.2 m per segment along the ring
 
@@ -85,9 +88,25 @@ export function Surface() {
   const floor = useMemo(() => makeFloorMaterial(tex, getLayout()), [tex]);
   useEffect(() => () => floor.dispose(), [floor]);
 
+  // the mirror floor on the tiers that draw it (look/mirror.ts): its plane follows the camera
+  const tier = useWorld((s) => s.tier);
+  const mirror = mirrorOn(tier);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    camera.layers.enable(SKIP_LAYER);
+  }, [camera]);
+  useEffect(() => {
+    mirrorState.active = mirror;
+    return () => {
+      mirrorState.active = false;
+    };
+  }, [mirror]);
+  useFrame((state) => {
+    if (mirror) floor.mirror.place(state.camera, tier);
+  });
+
   const mats = useMemo(
     () => ({
-      floor: floor.material,
       cyanLine: new THREE.MeshBasicMaterial({
         color: new THREE.Color(colors.ionCyan).multiplyScalar(2.4),
         side: THREE.DoubleSide,
@@ -99,7 +118,7 @@ export function Surface() {
         emissiveIntensity: 1.6,
       }),
     }),
-    [tex, floor],
+    [tex],
   );
 
   useEffect(
@@ -113,7 +132,7 @@ export function Surface() {
 
   return (
     <group>
-      <mesh geometry={geos.floor} material={mats.floor} />
+      <mesh geometry={geos.floor} material={mirror ? floor.mirrorMaterial : floor.material} />
       {!RING_WALL.enabled && <mesh geometry={geos.wall} material={mats.wall} />}
       {[...geos.streetEdges, ...geos.windowRail].map((g, i) => (
         <mesh key={i} geometry={g} material={mats.cyanLine} />

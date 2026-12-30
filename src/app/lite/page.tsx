@@ -107,8 +107,10 @@ export default function Lite() {
                 <h3 className={styles.h3}>{p.title}</h3>
                 <span className={styles.meta}>{p.year}</span>
               </div>
+              {p.subtitle && <p className={styles.sub}>{p.subtitle}</p>}
               <p className={styles.sub}>{p.role}</p>
               <p>{p.summary}</p>
+              {p.result && <p className={styles.sub}>{p.result}</p>}
               <p className={styles.tags}>{p.stack.join(" / ")}</p>
               {p.links.length > 0 && (
                 <p className={styles.links}>
