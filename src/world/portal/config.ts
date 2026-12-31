@@ -67,3 +67,36 @@ export const PORTAL = {
     paving: { tile: 4, sat: 1, gain: 0.9, tint: [0.42, 0.46, 0.55], bump: 1 },
   },
 };
+
+/** the summon (summon.ts), in seconds from F, and its places in the model's frame (glTF: x along,
+ *  y up, z = -toward the boulevard). Tune here. */
+export const SUMMON = {
+  /** where F summons: on the landing, the steps and the ramp, or the street just before them */
+  zone: { x: 9, y0: 11.8, y1: 30 },
+  /** the storm gathering over the crystal: forming, and the strikes onto the crystal */
+  storm: { form: 2.6, strikes: [0.9, 1.35, 1.75, 2.1, 2.45, 2.75, 3.05] },
+  /** the energy pouring down the tower, the tower drinking it in: from the crystal's foot to the
+   *  ground; lightning feeding the crystal (every so often, s), bolts racing down the faces with
+   *  the front, strikes from the storm's edge onto it, arcs crawling round it */
+  descend: { at: 3.2, end: 8.4, from: 158, to: -12, feed: [0.28, 0.5], race: [0.1, 0.22], side: [0.6, 1.2], crawl: [0.03, 0.06] },
+  /** the ring igniting: its lamps from the top down, the cables surging, arcs at the plugs */
+  ignite: { at: 8.4, end: 9.9 },
+  /** the burst: opening (with an overshoot), the surge thrown out, settling */
+  burst: { at: 9.9, open: 0.38, overshoot: 1.12, settle: 0.7, surge: 0.95 },
+  /** the cinematic hands the camera back */
+  camBack: 12.3,
+  /** how long it stays open (s), and how far Lyra can go before it closes (m) */
+  openFor: 150,
+  leave: 110,
+  close: 1.4,
+  /** the open portal: a strike on the crystal every so often, arcs on its rim, mist rolling out */
+  restrike: [7, 13] as [number, number],
+  rimArcs: [0.6, 2.0] as [number, number],
+  mistRate: 7,
+  /** the cinematic's shots: camera and target (model frame) */
+  shots: {
+    up: { from: [-5.5, 2.1, -30], to: [0.5, 172, -3], fov: 72 },
+    down: { from: [-9, 7, -40], fov: 66 },
+    gate: { from: [3.2, 3.2, -30.5], to: [0, 8.6, -11], fov: 58 },
+  },
+};

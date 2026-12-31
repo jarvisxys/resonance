@@ -33,7 +33,8 @@ import { useLoad } from "./load";
 import { loaderStage } from "./loader/stage";
 import { FPV } from "./look/fpv";
 import { LOOK } from "./look/look";
-import { cityWarm } from "./look/warm";
+import { cityWarm, warmFromViews } from "./look/warm";
+import { sceneFlash } from "./look/flash";
 import { useWorld, type Tier } from "./store";
 
 // Takes over R3F's render loop (priority 1). Until the loader hands over, it draws the
@@ -57,6 +58,8 @@ function grade(input: THREE.Node<"vec4">) {
     const c = input.rgb.toVar();
     // shadows lifted toward a cool near-black, highlights untouched
     c.assign(mix(toVec3(g.lift), vec3(1), c).max(c));
+    // a lightning flash: everything brighter for a moment, the shadows most, a little cold
+    c.assign(c.mul(sceneFlash.mul(0.8).add(1)).add(vec3(0.05, 0.06, 0.08).mul(sceneFlash)));
     // vignette (the FPV lens darkens its corners much more, like a small wide-angle sensor)
     const fromCentre = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
     c.mulAssign(float(1).sub(smoothstep(0.35, 0.95, fromCentre).mul(g.vignette)));
@@ -172,12 +175,17 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
 
   // compile the city for the pass that will draw it (low tier draws to the canvas itself)
   useEffect(() => {
-    cityWarm.run = () => {
+    const compile = () => {
       if (tier === "low") return gl.compileAsync(scene, camera);
       const { scenePass } = city.get(tier);
       // set as in the pass's own setup(), so the warmed pipelines match the drawn ones
       scenePass.renderTarget.texture.type = gl.getOutputBufferType();
       return scenePass.compileAsync(gl);
+    };
+    // from where the camera is, then from every view a feature will swing it to
+    cityWarm.run = async () => {
+      await compile();
+      await warmFromViews(camera as THREE.PerspectiveCamera, compile);
     };
     return () => {
       cityWarm.run = null;

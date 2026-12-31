@@ -24,6 +24,9 @@ import { TowerModels } from "./towers/TowerModels";
 import { TetherRide } from "./elevator/TetherRide";
 import { ElevatorHud } from "./hud/ElevatorHud";
 import { PortalTower } from "./portal/PortalTower";
+import { PortalSummon } from "./portal/PortalSummon";
+import { PortalHud } from "./hud/PortalHud";
+import { AudioRig } from "./audio/AudioRig";
 import { AssemblyLife } from "./assembly/AssemblyLife";
 import { DroneFlight } from "./drone/DroneFlight";
 import { DroneOsd } from "./drone/DroneOsd";
@@ -185,6 +188,8 @@ export default function World() {
           <TowerModels reducedMotion={reducedMotion} />
           <TetherRide reducedMotion={reducedMotion} />
         </Suspense>
+        <PortalSummon reducedMotion={reducedMotion} />
+        <AudioRig />
         <FoundryScreen reducedMotion={reducedMotion} />
         <Comet reducedMotion={reducedMotion} />
         <LoaderStage />
@@ -201,6 +206,8 @@ export default function World() {
           <DroneOsd />
         ) : mode === "elevator" ? (
           <ElevatorHud aboard />
+        ) : mode === "portal" ? (
+          <PortalHud />
         ) : (
           <>
             {!viewing && (
@@ -217,9 +224,10 @@ export default function World() {
             )}
             <FoundryHud />
             <ElevatorHud aboard={false} />
+            <PortalHud />
           </>
         ))}
-      {loaded && mode !== "drone" && mode !== "elevator" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && mode !== "elevator" && mode !== "portal" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

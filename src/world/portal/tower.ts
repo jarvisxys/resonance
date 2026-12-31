@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import {
+  atan,
   dFdx,
   dFdy,
   exp,
@@ -28,7 +29,7 @@ import { cityEnv } from "../bot/BotModel";
 import { frameAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { PORTAL } from "./config";
-import { portalPower } from "./state";
+import { portalFlash, portalFront, portalGlow, portalPower, portalRing, portalSurge, portalWave } from "./state";
 
 // Builds the portal tower from its model (config.ts). Materials come from the model's names and
 // are swapped for the site's own: stone, steel, amber paint and paving get tiling Poly Haven
@@ -37,7 +38,10 @@ import { portalPower } from "./state";
 // crystal's glow at the top, the signs' magenta on the ground near them, a faint bounce from the
 // street. The veins glow with light climbing toward the crystal; the cables' stripes carry pulses
 // into the gate. At rest it all stays low, the tower dark against the city with only its signs
-// bright; the summon raises `portalPower` (state.ts) and every light comes up with it (POWER).
+// bright. The summon (state.ts) brings it up: energy pours down from the crystal as a front, lit
+// above it with a bright band riding it (POWER at full where it has reached), the ring's lamps
+// light from the top down, the cables surge, a strike flashes the crystal and the crown, and the
+// open portal throws its own flickering light over the stone, the steps and the landing.
 
 type Look = keyof typeof PORTAL.surfaces;
 type Maps = Record<"rock" | "plate" | "paving", THREE.Texture>;
@@ -78,7 +82,14 @@ const POWER = {
   cable: [0.1, 0.5],
   pulse: [0.5, 2.4],
 } as const;
-const lv = (k: keyof typeof POWER) => mix(float(POWER[k][0]), float(POWER[k][1]), portalPower);
+/** the summon: the band riding the energy front (m wide, brightness on the veins and the stone);
+ *  a strike's flash on the crystal and the crown; the open portal's light (reach m, strength) */
+const SUMMON_LIGHT = { band: 6, bandVein: 9, bandStone: 1.4, flashCore: 7, flashCrown: 1.6, portalReach: 24, portal: 0.9 };
+/** how lit a point is: 0 at rest, 1 where the summon's energy has reached (above the front) */
+const energyAt = (h: F) => portalPower.mul(smoothstep(portalFront.sub(3), portalFront.add(3), h));
+/** the band of light riding the front */
+const bandAt = (h: F) => exp(h.sub(portalFront).div(SUMMON_LIGHT.band).pow(2).negate()).mul(portalWave);
+const lv = (k: keyof typeof POWER, e: F) => mix(float(POWER[k][0]), float(POWER[k][1]), e);
 
 export class PortalBuild {
   readonly group = new THREE.Group();
@@ -86,6 +97,9 @@ export class PortalBuild {
   /** world -> the tower's own frame (the model's, glTF: x along, y up, z = -toward the boulevard) */
   private toModel = uniform(new THREE.Matrix4());
   private lit!: THREE.Node<"vec3">;
+  /** this fragment in the model's frame, and the summon's energy there */
+  private pm!: THREE.Node<"vec3">;
+  private e!: F;
 
   constructor(scene: THREE.Object3D, maps: THREE.Texture[], private still: boolean) {
     const [rock, plate, paving] = maps;
@@ -99,6 +113,8 @@ export class PortalBuild {
     frameAt(districtCenter(PORTAL.district) + PORTAL.ds, PORTAL.z, 0, this.group.matrix);
     this.group.matrixAutoUpdate = false;
     this.toModel.value.copy(this.group.matrix).invert();
+    this.pm = this.toModel.mul(vec4(positionWorld, 1)).xyz;
+    this.e = energyAt(this.pm.y);
     this.lit = this.light();
     const model = scene.clone(true);
     const cache = new Map<string, THREE.Material>();
@@ -129,9 +145,15 @@ export class PortalBuild {
   private light() {
     const C = PORTAL.colors;
     const G = PORTAL.gate;
-    const p = this.toModel.mul(vec4(positionWorld, 1)).xyz;
-    const gate = smoothstep(LIGHT.gateReach, 0, p.sub(vec3(0, G.h, -G.y)).length()).pow(2).mul(lv("gate"));
-    const crown = smoothstep(PORTAL.top - 24, PORTAL.top + 8, p.y).mul(lv("crown"));
+    const p = this.pm;
+    const e = this.e;
+    const S = SUMMON_LIGHT;
+    const toGate = p.sub(vec3(0, G.h, -G.y)).length();
+    const gate = smoothstep(LIGHT.gateReach, 0, toGate).pow(2).mul(lv("gate", e));
+    const crownAt = smoothstep(PORTAL.top - 24, PORTAL.top + 8, p.y);
+    const crown = crownAt.mul(lv("crown", e).add(portalFlash.mul(S.flashCrown)));
+    // the open portal's light, flickering (portalGlow carries the flicker), violet-blue
+    const portal = smoothstep(S.portalReach, 0, toGate).pow(1.6).mul(portalGlow).mul(S.portal);
     const toSign = vec2(p.x.abs().sub(PORTAL.signs.x), p.z.add(PORTAL.signs.y)).length();
     const sign = smoothstep(LIGHT.signReach, 0, toSign).pow(1.5).mul(smoothstep(14, 0, p.y)).mul(LIGHT.sign);
     const bounce = exp(p.y.mul(-0.1)).mul(LIGHT.bounce);
@@ -139,7 +161,8 @@ export class PortalBuild {
     // stone's own glow are the veins' cyan
     return col(C.glow)
       .mul(gate)
-      .add(col(C.vein).mul(crown.add(lv("self"))))
+      .add(col(C.vein).mul(crown.add(lv("self", e)).add(bandAt(p.y).mul(S.bandStone))))
+      .add(vec3(0.42, 0.55, 1.0).mul(portal))
       .add(vec3(0.6, 0.7, 0.9).mul(bounce))
       .add(col(C.sign).mul(sign));
   }
@@ -187,7 +210,7 @@ export class PortalBuild {
             envMapIntensity: 2,
           }),
         );
-        c.emissiveNode = col(hex).mul(lv("crystal"));
+        c.emissiveNode = col(hex).mul(lv("crystal", this.e).add(portalFlash.mul(1.5)));
         return c;
       }
       case "sign_panel":
@@ -204,16 +227,24 @@ export class PortalBuild {
       case "vein": {
         // energy in the cracks, waves of it climbing toward the crystal
         const climb = smoothstep(0.82, 1, fract(h.div(PORTAL.top).mul(2.2).sub(t.mul(0.22))));
-        m.colorNode = col(C.vein).mul(lv("vein").add(climb.mul(lv("climb"))).add(sin(t.mul(0.7)).mul(0.06)));
+        const e = this.e;
+        m.colorNode = col(C.vein).mul(
+          lv("vein", e)
+            .add(climb.mul(lv("climb", e)))
+            .add(sin(t.mul(0.7)).mul(0.06))
+            .add(bandAt(this.pm.y).mul(SUMMON_LIGHT.bandVein)),
+        );
         break;
       }
       case "crystal_core":
-        m.colorNode = col(C.crystalCore).mul(lv("core").add(sin(t.mul(1.3)).mul(0.25)));
+        m.colorNode = col(C.crystalCore).mul(lv("core", this.e).add(sin(t.mul(1.3)).mul(0.25)).add(portalFlash.mul(SUMMON_LIGHT.flashCore)));
         break;
       case "cable_glow": {
         // pulses running along each cable into the gate (u: metres from the gate's end)
         const pulse = smoothstep(0.75, 1, fract(uv().x.mul(0.35).add(t.mul(0.9))));
-        m.colorNode = col(C.vein).mul(lv("cable").add(pulse.mul(lv("pulse"))));
+        // and when the summon surges, fast hard pulses racing in
+        const surge = smoothstep(0.7, 1, fract(uv().x.mul(0.6).add(t.mul(4.2)))).mul(portalSurge).mul(4);
+        m.colorNode = col(C.vein).mul(lv("cable", this.e).add(pulse.mul(lv("pulse", this.e))).add(surge).add(portalSurge.mul(0.4)));
         break;
       }
       case "sign": {
@@ -225,9 +256,21 @@ export class PortalBuild {
       case "sign_c":
         m.colorNode = col(C.signC).mul(1.6);
         break;
-      default:
-        // glow: the gate's lights, the light lines on the steps, collars and crystal cradle
-        m.colorNode = col(C.glow).mul(lv("glow").add(sin(t.mul(2).add(h.mul(0.3))).mul(0.08)));
+      default: {
+        // glow: the gate's lights, the light lines on the steps, collars and crystal cradle. The
+        // ring's own lamps wait for the summon's ignition, lighting from its top down both sides
+        const G = PORTAL.gate;
+        const p = this.pm;
+        const rx = p.x;
+        const ry = p.y.sub(G.h);
+        const onRing = smoothstep(G.r - 0.6, G.r - 0.2, vec2(rx, ry).length())
+          .mul(float(1).sub(smoothstep(G.R + 0.8, G.R + 1.4, vec2(rx, ry).length())))
+          .mul(float(1).sub(smoothstep(2.2, 3, p.z.add(G.y).abs())));
+        const down = atan(rx.abs(), ry).div(Math.PI); // 0 at the top .. 1 at the bottom
+        const lamp = smoothstep(down.sub(0.04), down, portalRing);
+        const lvl = mix(lv("glow", this.e), mix(float(POWER.glow[0]), float(POWER.glow[1] * 1.25), lamp), onRing);
+        m.colorNode = col(C.glow).mul(lvl.add(sin(t.mul(2).add(h.mul(0.3))).mul(0.08)).add(bandAt(this.pm.y).mul(2)));
+      }
     }
     return m;
   }

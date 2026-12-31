@@ -951,8 +951,8 @@ export const KIT_PLACED: KitPlacement[] = [
   { key: "Ca", district: 7, ds: -76, z: 42 },
   { key: "Cg", district: 7, ds: -76, z: 18 },
   { key: "Cc", district: 7, ds: -46, z: 22 },
-  { key: "Ch", district: 7, ds: -1.9, z: -17, flip: true }, // 7 m clear of the rain tower
-  { key: "Cj", district: 7, ds: 16.3, z: -17, flip: true },
+  { key: "Ch", district: 7, ds: -1.9, z: -23, flip: true }, // 7 m clear of the rain tower
+  { key: "Cj", district: 7, ds: 16.3, z: -22.5, flip: true }, // fronts on the window side's line, z ~ -18
   { key: "Cd", district: 7, ds: 64, z: 34 },
   { key: "Cb", district: 7, ds: -78, z: -22, flip: true },
   { key: "Ci", district: 7, ds: -52, z: -21, flip: true },
