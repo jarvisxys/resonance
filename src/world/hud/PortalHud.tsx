@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { skipSummon, summonPortal, usePortal } from "../portal/state";
+import { enterPortal, skipSummon, summonPortal, usePortal } from "../portal/state";
 import { useWorld } from "../store";
 import prompt from "./linePrompt.module.css";
 
-// The portal tower's cues: at the gate "Summon the portal"; while the summon's cinematic plays, an
-// Esc button that skips to the portal opening.
+// The portal tower's cues: at the gate "Summon the portal", and once it is open "Enter the portal";
+// while a cinematic plays (the summon, the flight in), an Esc button that skips ahead.
 
 const corner = {
   position: "absolute",
@@ -22,6 +22,7 @@ const corner = {
 export function PortalHud() {
   const stage = usePortal((s) => s.stage);
   const hit = usePortal((s) => s.prompt);
+  const flying = usePortal((s) => s.flying);
   const mode = useWorld((s) => s.mode);
 
   useEffect(() => {
@@ -42,17 +43,19 @@ export function PortalHud() {
         <span>Skip</span>
       </button>
     );
-  if (stage === "idle" && hit)
+  if ((stage === "idle" || stage === "open") && hit && !flying) {
+    const open = stage === "open";
     return (
       <div className={prompt.wrap}>
-        <button type="button" className={prompt.prompt} onClick={summonPortal}>
+        <button type="button" className={prompt.prompt} onClick={open ? enterPortal : summonPortal}>
           <kbd className={prompt.key}>F</kbd>
           <span>
-            Summon the portal
+            {open ? "Enter the portal" : "Summon the portal"}
             <span className={prompt.where}> · Aditya&apos;s social world</span>
           </span>
         </button>
       </div>
     );
+  }
   return null;
 }

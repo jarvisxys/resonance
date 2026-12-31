@@ -26,6 +26,7 @@ import { ElevatorHud } from "./hud/ElevatorHud";
 import { PortalTower } from "./portal/PortalTower";
 import { PortalSummon } from "./portal/PortalSummon";
 import { PortalHud } from "./hud/PortalHud";
+import { Veil } from "./hud/Veil";
 import { AudioRig } from "./audio/AudioRig";
 import { AssemblyLife } from "./assembly/AssemblyLife";
 import { DroneFlight } from "./drone/DroneFlight";
@@ -196,6 +197,7 @@ export default function World() {
         <CameraDirector reducedMotion={reducedMotion} />
         <Effects />
       </Canvas>
+      <Veil />
 
       {loaded &&
         (mode === "intro" ? (

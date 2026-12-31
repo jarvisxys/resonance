@@ -50,11 +50,15 @@ export class Sparks {
     const gv = vec3(0, G, 0);
     const term = gv.div(k);
     const e = exp(k.negate().mul(age));
-    const vel = term.add(aV.xyz.sub(term).mul(e));
+    const fall = term.add(aV.xyz.sub(term).mul(e));
     const p0 = aO.xyz.add(term.mul(age)).add(aV.xyz.sub(term).mul(float(1).sub(e)).div(k));
     // landed: skitter along the floor, bouncing a little
     const under = aO.w.sub(p0.y);
-    const p = vec3(p0.x, mix(p0.y, aO.w.add(under.mul(0.12)), smoothstep(0, 0.001, under)), p0.z);
+    const landed = smoothstep(0, 0.001, under);
+    const p = vec3(p0.x, mix(p0.y, aO.w.add(under.mul(0.12)), landed), p0.z);
+    // drawn along the way it moves: once landed that is along the floor (and the little bounce),
+    // not on down through it, so it lies flat instead of standing on the floor like a stick
+    const vel = vec3(fall.x, mix(fall.y, fall.y.mul(-0.12), landed), fall.z);
     const pv = modelViewMatrix.mul(vec4(p, 1)).xyz;
     const vv = modelViewMatrix.mul(vec4(vel, 0)).xyz;
     const sp = vv.xy.length();

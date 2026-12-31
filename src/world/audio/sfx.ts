@@ -9,6 +9,9 @@ import { audio } from "./engine";
 //   riser     energy building: a rising saw and a swelling hiss
 //   clunk     a heavy relay closing (the ring's lamps coming on)
 //   hum       the open portal's drone, a loop with its own level
+//   jet       hand repulsors: a whine climbing with the thrust over a roar and a hiss, a loop that
+//             follows Lyra
+//   thud      a landing: a soft low thump with a scuff of dust
 
 type P = { x: number; y: number; z: number };
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -307,4 +310,101 @@ export function hum(pos: P): Hum | null {
       setTimeout(() => stops.forEach((s) => s()), (t - ctx.currentTime) * 1000);
     },
   };
+}
+
+export type Jet = { level(v: number): void; at(pos: P): void; stop(): void };
+
+/** hand repulsors: a loop whose level follows `level(0..1.4)` (the thrust) and position `at(pos)` */
+export function jet(pos: P): Jet | null {
+  const ctx = audio.ctx;
+  if (!audio.on || !ctx) return null;
+  const pan = audio.place(pos, 5);
+  if (!pan) return null;
+  const t0 = ctx.currentTime;
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(pan);
+  const stops: (() => void)[] = [];
+  // the whine: two detuned saws through a resonant band-pass, both climbing with the thrust
+  const bp = filt(ctx, "bandpass", 900, 5);
+  const wg = ctx.createGain();
+  wg.gain.value = 0.32;
+  bp.connect(wg).connect(master);
+  const whine: OscillatorNode[] = [];
+  for (const d of [0, 9]) {
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = 160;
+    o.detune.value = d;
+    o.connect(bp);
+    o.start(t0);
+    stops.push(() => o.stop());
+    whine.push(o);
+  }
+  // the roar: low-passed noise, opening up with the thrust
+  const n = noiseSrc(ctx);
+  const lp = filt(ctx, "lowpass", 500, 0.8);
+  const ng = ctx.createGain();
+  ng.gain.value = 0.85;
+  n.connect(lp).connect(ng).connect(master);
+  n.start(t0, rnd(0, 1.5));
+  stops.push(() => n.stop());
+  // the hiss of the jets
+  const n2 = noiseSrc(ctx);
+  const hb = filt(ctx, "bandpass", 3600, 1.1);
+  const hg = ctx.createGain();
+  hg.gain.value = 0.16;
+  n2.connect(hb).connect(hg).connect(master);
+  n2.start(t0, rnd(0, 1.5));
+  stops.push(() => n2.stop());
+  return {
+    level(v) {
+      const t = ctx.currentTime;
+      const k = Math.max(0, Math.min(1.4, v));
+      master.gain.setTargetAtTime(k * 0.5, t, 0.05);
+      for (const o of whine) o.frequency.setTargetAtTime(140 + k * 240, t, 0.1);
+      bp.frequency.setTargetAtTime(650 + k * 1400, t, 0.1);
+      lp.frequency.setTargetAtTime(320 + k * 1100, t, 0.08);
+    },
+    at(p) {
+      const t = ctx.currentTime;
+      pan.positionX.setTargetAtTime(p.x, t, 0.03);
+      pan.positionY.setTargetAtTime(p.y, t, 0.03);
+      pan.positionZ.setTargetAtTime(p.z, t, 0.03);
+    },
+    stop() {
+      master.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      setTimeout(() => stops.forEach((s) => s()), 900);
+    },
+  };
+}
+
+/** a landing: a soft low thump and a scuff of dust; power ~0.3 .. 1 */
+export function thud(pos: P, power = 0.6) {
+  const ctx = audio.ctx;
+  if (!audio.on || !ctx) return;
+  const out = audio.place(pos, 6);
+  if (!out) return;
+  const t0 = ctx.currentTime;
+  const o = ctx.createOscillator();
+  o.frequency.setValueAtTime(95, t0);
+  o.frequency.exponentialRampToValueAtTime(36, t0 + 0.28);
+  const og = ctx.createGain();
+  env(og, t0, [
+    [0.012, power],
+    [0.4, 0.0005],
+  ]);
+  o.connect(og).connect(out);
+  o.start(t0);
+  o.stop(t0 + 0.45);
+  const n = noiseSrc(ctx);
+  const lp = filt(ctx, "lowpass", 1100, 0.7);
+  const ng = ctx.createGain();
+  env(ng, t0, [
+    [0.015, power * 0.45],
+    [0.32, 0.0005],
+  ]);
+  n.connect(lp).connect(ng).connect(out);
+  n.start(t0, rnd(0, 1.5));
+  n.stop(t0 + 0.36);
 }

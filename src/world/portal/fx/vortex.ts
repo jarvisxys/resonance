@@ -35,7 +35,10 @@ import { noiseTexture } from "./noise";
 // along a helix, turning (the inner sheets faster, like a whirlpool) and flowing inward, with
 // dark smoke between the arms. Its face shivers like a liquid, bending the view through it; its
 // edge is ragged plasma where it meets the ring's lip. It bursts open from the middle (`open`),
-// throwing a surge of energy out toward the street (Surge) before it settles.
+// throwing a surge of energy out toward the street (Surge) before it settles. Something flying
+// through it (Lyra, flight.ts) dents the face as it nears (`near`) and sends a ring of ripples out
+// from where it went through (`hit`); diving in after her, the throat pulls (`rush`): its flow
+// races and the core swells.
 
 /** the throat: depth (m, virtual) and how far it narrows (fraction of the gate's radius at the far
  *  end); the sheets inside it (fractions of the throat's radius, the last is its wall), how many
@@ -60,6 +63,13 @@ export const VORTEX = {
   thread: [0.45, 0.85, 1.25],
   wall: [0.006, 0.007, 0.02],
   rim: [0.55, 0.95, 1.5],
+  /** the ring of ripples from where something went through: speed (m/s), wavenumber (rad/m),
+   *  the packet's width (m), how fast it dies (1/s), how far it bends the view, its crest's light */
+  ripple: { speed: 5.5, k: 2.8, width: 1.3, decay: 0.9, bend: 0.06, glow: [0.5, 0.8, 1.35] },
+  /** the dent as something nears: radius (m), how far it bends the view, its light */
+  dimple: { radius: 1.5, bend: 0.22, glow: 0.18 },
+  /** the pull diving in: the flow and turn that much faster, the core that much brighter and wider */
+  rush: { flow: 5, core: 2.4, wide: 2.2 },
 };
 
 /** how many radians one pixel spans (the texture's mip level is chosen from it) */
@@ -76,6 +86,17 @@ export class Vortex {
   /** the surge thrown out as it bursts, 0..1..0 */
   readonly surge = uniform(0);
   readonly time = uniform(0);
+  /** where something went through the face (gate frame x, y) and how hard (z, 0..1) */
+  readonly hit = uniform(new THREE.Vector3());
+  /** seconds since it went through */
+  readonly hitAge = uniform(99);
+  /** where something is nearing the face (x, y) and how close (z, 0..1) */
+  readonly near = uniform(new THREE.Vector3());
+  /** 0..1: the pull of diving in after it */
+  readonly rush = uniform(0);
+  /** the flow's own clock: faster while it pulls */
+  private flowT = uniform(0);
+  private last = -1;
   private toGate = uniform(new THREE.Matrix4());
   private disc: THREE.Mesh;
   private surgeMesh: THREE.Mesh;
@@ -105,7 +126,22 @@ export class Vortex {
       const ripple = (o: THREE.Node<"vec2">) => nz(rp.add(o).add(vec2(t.mul(0.011), t.mul(-0.007)))).r.add(nz(rp.mul(1.9).add(o.mul(1.9)).sub(vec2(t.mul(0.017), 0))).g.mul(0.35));
       const h0 = ripple(vec2(0, 0));
       const grad = vec2(ripple(vec2(e, 0)).sub(h0), ripple(vec2(0, e)).sub(h0)).div(e * 22);
-      const d = vec3(d0.xy.add(grad.mul(0.035)), min(d0.z, -0.14)).normalize();
+      // the ring of ripples from where something went through: a wave packet riding out from it
+      const RP = VORTEX.ripple;
+      const q = P.xy.sub(this.hit.xy);
+      const rq = length(q).max(0.001);
+      const xq = rq.sub(this.hitAge.mul(RP.speed));
+      const packet = exp(xq.div(RP.width).pow(2).negate());
+      const wave = xq.mul(RP.k).sin().mul(packet);
+      const strength = exp(this.hitAge.mul(-RP.decay)).mul(this.hit.z).mul(float(1).sub(exp(this.hitAge.mul(-14))));
+      const slope = xq.mul(RP.k).cos().mul(RP.k).mul(packet).sub(xq.mul(2 / (RP.width * RP.width)).mul(wave));
+      const ringBend = q.div(rq).mul(slope.mul(strength).mul(RP.bend));
+      // the dent as it nears: the face bowed in round it
+      const DP = VORTEX.dimple;
+      const qn = P.xy.sub(this.near.xy);
+      const dent = exp(qn.dot(qn).div(-(DP.radius * DP.radius))).mul(this.near.z);
+      const dentBend = qn.mul(dent.mul(-2 / (DP.radius * DP.radius) * DP.bend));
+      const d = vec3(d0.xy.add(grad.mul(0.035)).add(ringBend).add(dentBend), min(d0.z, -0.14)).normalize();
       const acc = vec3(0).toVar();
       const T = float(1).toVar();
       const D = VORTEX.depth;
@@ -146,8 +182,8 @@ export class Vortex {
         const lodL = fp.div(graze).mul(0.013 * 256).log2();
         const lod = max(lodA, lodL).sub(0.5).clamp(0, 7);
         // the helix: turning faster the further in (a whirlpool), twisting deeper; flowing inward
-        const ph = atan(X.y, X.x).div(Math.PI * 2).add(zd.mul(VORTEX.twist)).sub(t.mul(VORTEX.spin / Math.sqrt(k))).add(i * 0.37);
-        const along = zd.sub(t.mul(VORTEX.flow)).mul(0.013).add(i * 0.21);
+        const ph = atan(X.y, X.x).div(Math.PI * 2).add(zd.mul(VORTEX.twist)).sub(this.flowT.mul(VORTEX.spin / Math.sqrt(k))).add(i * 0.37);
+        const along = zd.sub(this.flowT.mul(VORTEX.flow)).mul(0.013).add(i * 0.21);
         const warp = nzl(vec2(ph.mul(2), along.mul(0.6)), lod.sub(1).max(0)).r.sub(0.5);
         const arm = ph.mul(VORTEX.arms).add(warp.mul(0.8)).mul(Math.PI * 2).sin().mul(0.5).add(0.5).pow(2);
         const s1 = nzl(vec2(ph.mul(7).add(warp.mul(0.3)), along), lod);
@@ -160,7 +196,7 @@ export class Vortex {
         const tone = mix(mix(mouth, mid, smoothstep(0, 0.12, f)), deep, smoothstep(0.12, 0.55, f)).mul(f.mul(1.4).add(0.5));
         // and, near the far end, the core's own light on them
         const coreLit = v3(VORTEX.core).mul(exp(float(1).sub(f).mul(-4))).mul(0.5);
-        const col = tone.add(coreLit).mul(g).add(v3(VORTEX.thread).mul(thread)).mul(VORTEX.glow);
+        const col = tone.add(coreLit).mul(g).add(v3(VORTEX.thread).mul(thread)).mul(VORTEX.glow).mul(this.rush.mul(0.9).add(1));
         if (isWall) {
           acc.addAssign(select(hit, T.mul(col.mul(1.15).add(v3(VORTEX.wall).mul(s1.g.add(0.5)))), vec3(0)));
           T.assign(select(hit, float(0), T));
@@ -175,11 +211,16 @@ export class Vortex {
       // down the middle, the far end: the world beyond, a hot core in a violet halo
       const Xend = P.xy.add(d.xy.mul(sEnd));
       const re = length(Xend).div(R);
-      const endGlow = exp(re.div(0.1).pow(2).mul(-2.0)).mul(3.2).add(exp(re.div(-0.22)).mul(0.4));
+      const RU = VORTEX.rush;
+      const wide = this.rush.mul(RU.wide).add(1);
+      const endGlow = exp(re.div(wide.mul(0.1)).pow(2).mul(-2.0)).mul(3.2).add(exp(re.div(wide.mul(-0.22))).mul(0.4)).mul(this.rush.mul(RU.core).add(1));
       acc.addAssign(T.mul(v3(VORTEX.core).mul(endGlow).add(vec3(0.004, 0.002, 0.012))));
       // the face: a faint sheen where it ripples and at grazing angles
       const fres = float(1).sub(d0.z.abs()).pow(4).mul(0.15);
       acc.addAssign(vec3(0.45, 0.7, 1.0).mul(fres.add(smoothstep(0.35, 1.0, grad.length()).mul(0.06))));
+      // light on the ripples' crests, a flash where it went through, the dent glowing round it
+      const crest = wave.max(0).mul(strength).mul(0.35).add(exp(rq.mul(rq).div(-1.2)).mul(exp(this.hitAge.mul(-5))).mul(this.hit.z).mul(0.9));
+      acc.addAssign(v3(RP.glow).mul(crest.add(dent.mul(DP.glow))));
       // the ragged edge, opening from the middle; plasma along it
       const r0 = length(P.xy);
       const a0 = atan(P.y, P.x).div(Math.PI * 2);
@@ -226,6 +267,9 @@ export class Vortex {
 
   update(now: number) {
     this.time.value = now;
+    const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
+    this.last = now;
+    this.flowT.value += dt * (1 + this.rush.value * VORTEX.rush.flow);
     this.frame.updateMatrixWorld();
     this.toGate.value.copy(this.frame.matrixWorld).invert();
     this.disc.visible = this.open.value > 0.002;

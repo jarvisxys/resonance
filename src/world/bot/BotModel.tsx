@@ -15,6 +15,7 @@ import type { Ghost } from "./ghost";
 import { Repulsors } from "./repulsor";
 import { makeDecal } from "./decal";
 import { AXLE_DROP } from "./wheel";
+import { useLoad } from "../load";
 
 const GREETING = `HI, I'M ${signatureBot.name.toUpperCase()}!`;
 
@@ -665,7 +666,11 @@ export function BotModel({
       );
     }
     b.lastVh = d.vh;
-    if (outer) jets.update([rig.handL?.o, rig.handR?.o], outer, d.thrust, t);
+    if (outer) {
+      // while the loader warms the city's shaders the jets are drawn dark, so they compile then
+      const stage = useLoad.getState().stage;
+      jets.update([rig.handL?.o, rig.handR?.o], outer, d.thrust, t, d.thrustAim, stage === "scene" || stage === "outro" || stage === "handover", d.nozzles);
+    }
   });
 
   return (

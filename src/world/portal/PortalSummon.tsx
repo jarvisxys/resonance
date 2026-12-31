@@ -13,6 +13,9 @@ import { Summon } from "./summon";
 // Mounted with the city (no assets to wait for), so its effects' shaders compile in the loader's
 // warm-up.
 
+/** dev: the portal's clock slowed for review captures (window.__portalSlow = 0.25) */
+const devSlow = () => (process.env.NODE_ENV !== "production" ? ((window as unknown as { __portalSlow?: number }).__portalSlow ?? 1) : 1);
+
 export function PortalSummon({ reducedMotion }: { reducedMotion: boolean }) {
   // the tier at start sets how finely the portal is traced; a later tier change does not rebuild it
   // (that would drop a summon in progress)
@@ -27,7 +30,7 @@ export function PortalSummon({ reducedMotion }: { reducedMotion: boolean }) {
       summon.dispose();
     };
   }, [summon]);
-  useFrame((state, dt) => summon.frame(dt, state.camera as THREE.PerspectiveCamera), -1);
+  useFrame((state, dt) => summon.frame(dt * devSlow(), state.camera as THREE.PerspectiveCamera), -1);
   useFrame((state) => summon.fx.storm.render(state.gl as unknown as THREE.WebGPURenderer, state.camera, summon.fx.warming), 0.5);
   return <primitive object={summon.fx.group} />;
 }

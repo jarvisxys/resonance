@@ -10,6 +10,7 @@ import { deltaS } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
 import { useWorld } from "../store";
 import { PORTAL, SUMMON } from "./config";
+import { Flight } from "./flight";
 import { STORM } from "./fx/clouds";
 import { PortalFx } from "./fx/effects";
 import { buildCloudNoise } from "./fx/noise3d";
@@ -42,7 +43,8 @@ import {
 //   open     it turns, deep and alive: arcs on its rim, sparks dripping, mist rolling out and down
 //            the steps, its light flickering over everything, the storm still turning overhead
 // A cinematic camera watches it all (Esc skips), Lyra turned to face the gate, then hands back.
-// It closes after a while or once she has gone (implodes in a flash), and the tower goes dark.
+// Open, F at the gate flies her into it (flight.ts). It closes after a while or once she has gone
+// (implodes in a flash), and the tower goes dark.
 
 const S0 = districtCenter(PORTAL.district) + PORTAL.ds;
 const Z0 = PORTAL.z;
@@ -66,6 +68,8 @@ const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export class Summon {
   readonly fx: PortalFx;
+  /** Lyra's flight into the open portal and back */
+  readonly flight: Flight;
   private stage: PortalStage = "idle";
   /** seconds in the stage, and last frame's (events fire as it crosses their times) */
   private t = 0;
@@ -97,6 +101,7 @@ export class Summon {
   ) {
     this.fx = new PortalFx(tier);
     this.up.setFromMatrixColumn(this.fx.group.matrix, 1).normalize();
+    this.flight = new Flight(this.fx, still, () => this.back());
   }
 
   /** the cinematic's views, for the city's shader warm-up (look/warm.ts): its first shot looks
@@ -108,6 +113,7 @@ export class Summon {
       { from: at(sh.up.from), to: at(sh.up.to), up: this.up.clone(), fov: sh.up.fov },
       { from: at(sh.down.from), to: at([0.3, 60, -4]), up: this.up.clone(), fov: sh.down.fov },
       { from: at(sh.gate.from), to: at(sh.gate.to), up: this.up.clone(), fov: sh.gate.fov },
+      ...this.flight.warmViews(),
     ];
   }
 
@@ -171,7 +177,9 @@ export class Summon {
         }
         break;
       case "open":
-        this.open(dt);
+        this.open(dt, camera);
+        if (portalAction.skip && this.flight.active) this.flight.skip();
+        portalAction.skip = false;
         break;
       case "closing":
         this.closing(dt);
@@ -631,16 +639,30 @@ export class Summon {
     sfx.crackle(fx.toWorld(this.tmp, this.w), rnd(0.15, 0.35), 0.4);
   }
 
-  private open(dt: number) {
+  private open(dt: number, camera: THREE.PerspectiveCamera) {
     this.alive(dt, 1);
     if (this.t < SUMMON.burst.at + 1.6) this.opening(this.t - SUMMON.burst.at);
     else {
       portalOpen.value = this.fx.vortex.open.value = 1;
       this.fx.vortex.surge.value = 0;
-      this.fx.vortex.burst.value = 0;
+      this.fx.vortex.burst.value *= 1 - Math.min(1, dt * 5);
     }
     portalSurge.value = Math.max(0, portalSurge.value - dt);
     if (this.cine && this.t >= SUMMON.camBack) this.release();
+    // flying her in: it stays open while she is away
+    if (this.flight.active) {
+      this.flight.frame(dt, camera);
+      return;
+    }
+    const near = !this.cine && useWorld.getState().mode === "pilot" && this.inZone();
+    if (near !== usePortal.getState().prompt) usePortal.setState({ prompt: near });
+    if (near && (takeUse() || portalAction.enter)) {
+      usePortal.setState({ prompt: false });
+      this.flight.start(camera);
+      portalAction.enter = false;
+      return;
+    }
+    portalAction.enter = false;
     const l = this.lyra(this.tmp);
     const far = Math.hypot(l.x, l.z + G.y) > SUMMON.leave;
     const mode = useWorld.getState().mode;
@@ -648,10 +670,16 @@ export class Summon {
     if (this.t - SUMMON.burst.at > SUMMON.openFor || far || gone) this.startClose();
   }
 
+  /** she is back from the portal: it stays open a while longer */
+  private back() {
+    this.t = this.prev = SUMMON.burst.at + 1.6;
+  }
+
   // ------------------------------------------------------------------ closing
 
   private startClose() {
     this.release();
+    usePortal.setState({ prompt: false });
     this.go("closing");
     sfx.whoosh(this.fx.toWorld(this.tmp.set(0, G.h, -G.y), this.w), true, 0.9);
   }
@@ -742,6 +770,7 @@ export class Summon {
 
   dispose() {
     this.release();
+    this.flight.dispose();
     this.hum?.stop();
     portalPower.value = 0;
     portalOpen.value = 0;

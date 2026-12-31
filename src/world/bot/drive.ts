@@ -60,6 +60,9 @@ export type ScreenCue = {
  */
 export type HandPose = { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number };
 
+/** Where a hand's jet leaves the palm: a world point (m) and the way it points (unit). */
+export type Nozzle = { at: [number, number, number]; dir: [number, number, number] };
+
 export type BotPose = {
   /** glTF hand_L (the Probe's right hand), hand_R (its left); null = procedural */
   hands: [HandPose | null, HandPose | null];
@@ -105,8 +108,14 @@ export type BotDrive = {
   cues: ScreenCue[];
   /** choreography overrides */
   pose: BotPose;
-  /** 0..1: hand repulsors firing (the Loop line lift flies on them) */
+  /** 0..1 (a little over for a surge): hand repulsors firing (the Loop line lift and the portal
+   *  flight fly on them) */
   thrust: number;
+  /** where the jets point: 0 straight down (hovering, climbing), 1 out of the palms (flying) */
+  thrustAim: number;
+  /** written back by the body on each frame its jets fire: where they leave the palms (glTF
+   *  hand_L, hand_R, as pose.hands), for effects that stream off them (the flight's sparks) */
+  nozzles: [Nozzle, Nozzle];
 };
 
 export const makeDrive = (): BotDrive => ({
@@ -131,6 +140,11 @@ export const makeDrive = (): BotDrive => ({
   cues: [],
   pose: { hands: [null, null], head: { yaw: 0, pitch: 0, roll: 0 }, assemble: null },
   thrust: 0,
+  thrustAim: 0,
+  nozzles: [
+    { at: [0, 0, 0], dir: [0, -1, 0] },
+    { at: [0, 0, 0], dir: [0, -1, 0] },
+  ],
 });
 
 /** Hands the queued events to the bot and clears the queue. */

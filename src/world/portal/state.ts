@@ -30,13 +30,16 @@ export type PortalStage = "idle" | "summon" | "open" | "closing";
 
 type PortalHud = {
   stage: PortalStage;
-  /** Lyra is at the gate and can summon */
+  /** Lyra is at the gate and can summon it (idle) or fly into it (open) */
   prompt: boolean;
+  /** she is flying into the portal or back out of it (flight.ts) */
+  flying: boolean;
 };
 
-export const usePortal = create<PortalHud>()(() => ({ stage: "idle", prompt: false }));
+export const usePortal = create<PortalHud>()(() => ({ stage: "idle", prompt: false, flying: false }));
 
 /** the HUD's buttons (F does the same) */
-export const portalAction = { summon: false, skip: false };
+export const portalAction = { summon: false, skip: false, enter: false };
 export const summonPortal = () => (portalAction.summon = true);
 export const skipSummon = () => (portalAction.skip = true);
+export const enterPortal = () => (portalAction.enter = true);
