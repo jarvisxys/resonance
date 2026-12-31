@@ -190,12 +190,23 @@ export default function Lite() {
           <ul className={styles.list}>
             {posts.map((p) => (
               <li key={p.href + p.title} className={styles.row}>
-                <a href={p.href}>{p.title}</a>
-                <span className={styles.meta}>
-                  {p.platform} / {p.date}
-                </span>
+                <a href={p.href}>
+                  {p.platform}
+                  {p.handle ? ` · ${p.handle}` : ""}
+                </a>
+                <span className={styles.meta}>{p.title}</span>
               </li>
             ))}
+            {posts.flatMap((p) =>
+              (p.items ?? []).map((it) => (
+                <li key={it.href} className={styles.row}>
+                  <a href={it.href}>{it.title}</a>
+                  <span className={styles.meta}>
+                    {p.platform} {it.kind.toLowerCase()} / {it.date}
+                  </span>
+                </li>
+              )),
+            )}
           </ul>
         </Section>
 

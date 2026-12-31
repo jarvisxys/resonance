@@ -26,6 +26,8 @@ import { ElevatorHud } from "./hud/ElevatorHud";
 import { PortalTower } from "./portal/PortalTower";
 import { PortalSummon } from "./portal/PortalSummon";
 import { PortalHud } from "./hud/PortalHud";
+import { SocialHud } from "./hud/SocialHud";
+import { SocialWorld } from "./social/SocialWorld";
 import { Veil } from "./hud/Veil";
 import { AudioRig } from "./audio/AudioRig";
 import { AssemblyLife } from "./assembly/AssemblyLife";
@@ -190,6 +192,7 @@ export default function World() {
           <TetherRide reducedMotion={reducedMotion} />
         </Suspense>
         <PortalSummon reducedMotion={reducedMotion} />
+        <SocialWorld reducedMotion={reducedMotion} />
         <AudioRig />
         <FoundryScreen reducedMotion={reducedMotion} />
         <Comet reducedMotion={reducedMotion} />
@@ -209,7 +212,10 @@ export default function World() {
         ) : mode === "elevator" ? (
           <ElevatorHud aboard />
         ) : mode === "portal" ? (
-          <PortalHud />
+          <>
+            <PortalHud />
+            <SocialHud />
+          </>
         ) : (
           <>
             {!viewing && (

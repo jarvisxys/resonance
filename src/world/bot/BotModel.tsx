@@ -186,6 +186,8 @@ export function BotModel({
   envIntensity = 0.9,
   shadows = false,
   ghost,
+  live,
+  prime,
 }: {
   drive: { current: BotDrive };
   reducedMotion?: boolean;
@@ -200,6 +202,10 @@ export function BotModel({
   shadows?: boolean;
   /** see-through lattice when the camera gets close (the city Probe) */
   ghost?: Ghost;
+  /** animate only while this says so (a second Lyra in a scene that is not always drawn) */
+  live?: () => boolean;
+  /** draw her jets dark so their shaders compile (default: while the loader warms the city) */
+  prime?: () => boolean;
 }) {
   const gltf = useLoader(GLTFLoader, PROBE_URL, withMeshopt);
   const outerRef = useRef<THREE.Group>(null);
@@ -378,6 +384,7 @@ export function BotModel({
   );
 
   useFrame((state, rawDt) => {
+    if (live && !live()) return;
     const dt = Math.min(rawDt, 1 / 20);
     decal.fade(ghost ? ghost.amount.value : 0);
     const d = drive.current;
@@ -669,7 +676,8 @@ export function BotModel({
     if (outer) {
       // while the loader warms the city's shaders the jets are drawn dark, so they compile then
       const stage = useLoad.getState().stage;
-      jets.update([rig.handL?.o, rig.handR?.o], outer, d.thrust, t, d.thrustAim, stage === "scene" || stage === "outro" || stage === "handover", d.nozzles);
+      const priming = prime ? prime() : stage === "scene" || stage === "outro" || stage === "handover";
+      jets.update([rig.handL?.o, rig.handR?.o], outer, d.thrust, t, d.thrustAim, priming, d.nozzles);
     }
   });
 

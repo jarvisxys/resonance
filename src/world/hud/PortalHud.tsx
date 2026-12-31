@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { enterPortal, skipSummon, summonPortal, usePortal } from "../portal/state";
+import { useSocial } from "../social/state";
 import { useWorld } from "../store";
 import prompt from "./linePrompt.module.css";
 
@@ -24,9 +25,11 @@ export function PortalHud() {
   const hit = usePortal((s) => s.prompt);
   const flying = usePortal((s) => s.flying);
   const mode = useWorld((s) => s.mode);
+  // through the portal the social world has its own HUD (SocialHud)
+  const away = useSocial((s) => s.phase) !== "off";
 
   useEffect(() => {
-    if (mode !== "portal") return;
+    if (mode !== "portal" || away) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Escape") return;
       skipSummon();
@@ -34,8 +37,9 @@ export function PortalHud() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode]);
+  }, [mode, away]);
 
+  if (away) return null;
   if (mode === "portal")
     return (
       <button type="button" className={prompt.prompt} style={corner} onClick={skipSummon}>

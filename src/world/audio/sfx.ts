@@ -17,19 +17,19 @@ type P = { x: number; y: number; z: number };
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** a gain envelope: points of (time from t0, level), exponential where it can be */
-function env(g: GainNode, t0: number, pts: [number, number][]) {
+export function env(g: GainNode, t0: number, pts: [number, number][]) {
   g.gain.setValueAtTime(0.0001, t0);
   for (const [dt, v] of pts) g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t0 + dt);
 }
 
-function noiseSrc(ctx: AudioContext) {
+export function noiseSrc(ctx: AudioContext) {
   const s = ctx.createBufferSource();
   s.buffer = audio.noiseBuffer();
   s.loop = true;
   return s;
 }
 
-function filt(ctx: AudioContext, type: BiquadFilterType, f: number, q = 0.7) {
+export function filt(ctx: AudioContext, type: BiquadFilterType, f: number, q = 0.7) {
   const b = ctx.createBiquadFilter();
   b.type = type;
   b.frequency.value = f;

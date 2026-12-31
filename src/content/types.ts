@@ -92,12 +92,32 @@ export type Post = {
   platform: string;
   /** the account's name on that platform, as shown on the screen (e.g. "@jarvisxys") */
   handle?: string;
-  /** a post to feature, or a line about the account */
+  /** a line about the account */
   title: string;
   date: string; // ISO yyyy-mm-dd
-  /** where the screen's Open button goes: the post, or the profile */
+  /** the account: where the screen's Open button goes when no post is showing */
   href: string;
+  /** posts to feature: its glass shows the account, then each of these in turn, with its art */
+  items?: PostItem[];
 };
+
+/** a post (or repo, or video) featured on a social display */
+export type PostItem = {
+  /** what it is, shown small ("Post", "Repo") */
+  kind: string;
+  title: string;
+  /** a line or two about it */
+  text: string;
+  /** a few short facts from it */
+  facts?: string[];
+  tags?: string[];
+  date: string; // ISO yyyy-mm-dd
+  href: string;
+  /** the drawing etched beside it on the glass (world/social/art.ts) */
+  art?: PostArt;
+};
+
+export type PostArt = "twin" | "road" | "sun" | "map" | "code";
 
 export type Track = {
   title: string;

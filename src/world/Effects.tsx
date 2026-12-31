@@ -35,6 +35,7 @@ import { FPV } from "./look/fpv";
 import { LOOK } from "./look/look";
 import { cityWarm, warmFromViews } from "./look/warm";
 import { sceneFlash } from "./look/flash";
+import { SOCIAL_VIEWS, socialStage } from "./social/stage";
 import { useWorld, type Tier } from "./store";
 
 // Takes over R3F's render loop (priority 1). Until the loader hands over, it draws the
@@ -49,8 +50,14 @@ import { useWorld, type Tier } from "./store";
 //     corners, a soft vignette and moving film grain
 // One pipeline per tier, built when first needed, so a tier change never recompiles mid-flight.
 // Pages without the loader (the studio) pass `loader={false}` to draw their scene straight away.
+// Beyond Broadcast Spire's portal lies the social world (social/): its own scene, drawn through the
+// same pipeline (no SSR: its wet floor is a planar mirror of its own) instead of the city while
+// Lyra is inside, and compiled with the city during loading.
 
 const toVec3 = (hex: string) => vec3(...new THREE.Color(hex).toArray());
+
+/** the social world's bloom: its neon wants a wider, stronger glow than the city's */
+const SOCIAL_BLOOM = { strength: 0.8, radius: 0.5, threshold: 0.72 };
 
 function grade(input: THREE.Node<"vec4">) {
   return Fn(() => {
@@ -168,10 +175,31 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
     return { pipeline: rp, glow: g };
   }, [gl]);
 
+  // the social world (social/stage.ts): one pipeline, its bloom wider and stronger (a neon night)
+  const social = useMemo(() => {
+    const built: { p: ReturnType<typeof cityPipeline> | null } = { p: null };
+    return {
+      get() {
+        if (!built.p) {
+          const p = cityPipeline(gl, socialStage.scene, socialStage.camera, false);
+          p.glow.strength.value = SOCIAL_BLOOM.strength;
+          p.glow.radius.value = SOCIAL_BLOOM.radius;
+          p.glow.threshold.value = SOCIAL_BLOOM.threshold;
+          built.p = p;
+        }
+        return built.p;
+      },
+      dispose() {
+        built.p?.pipeline.dispose();
+      },
+    };
+  }, [gl]);
+
   useEffect(() => {
     if (tier !== "low") city.get(tier).glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
+    if (tier !== "low") social.get().glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
     loader.glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
-  }, [city, loader, tier]);
+  }, [city, social, loader, tier]);
 
   // compile the city for the pass that will draw it (low tier draws to the canvas itself)
   useEffect(() => {
@@ -182,17 +210,54 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
       scenePass.renderTarget.texture.type = gl.getOutputBufferType();
       return scenePass.compileAsync(gl);
     };
+    // the social world: compiled in the background once the city is (the loader does not wait
+    // for it), from inside its tunnel and round its plaza; until then the portal's old white hold
+    // stands in (portal/flight.ts). What its floor's mirror draws (a target of its own) compiles
+    // on its first frame, under the white of the way in.
+    const warmSocial = async () => {
+      const S = socialStage;
+      for (let i = 0; i < 200 && !S.built; i++) await new Promise((r) => setTimeout(r, 50));
+      const cam = S.camera;
+      cam.aspect = gl.domElement.width / Math.max(1, gl.domElement.height);
+      cam.updateProjectionMatrix();
+      S.scene.updateMatrixWorld();
+      const dev = process.env.NODE_ENV !== "production";
+      const t0 = performance.now();
+      for (const v of SOCIAL_VIEWS) {
+        cam.position.set(...v.from);
+        cam.up.set(0, 1, 0);
+        cam.lookAt(...v.to);
+        cam.updateMatrixWorld();
+        const done =
+          tier === "low"
+            ? gl.compileAsync(S.scene, cam)
+            : (() => {
+                const { scenePass } = social.get();
+                scenePass.renderTarget.texture.type = gl.getOutputBufferType();
+                return scenePass.compileAsync(gl);
+              })();
+        await done.catch((e: unknown) => dev && console.warn("social warm: compile", e));
+      }
+      S.warming = false;
+      S.ready = true;
+      if (dev) console.info(`social warm: ready in ${Math.round(performance.now() - t0)} ms`);
+    };
     // from where the camera is, then from every view a feature will swing it to
     cityWarm.run = async () => {
       await compile();
       await warmFromViews(camera as THREE.PerspectiveCamera, compile);
+      if (!socialStage.ready && !socialStage.warmStarted) {
+        socialStage.warmStarted = true;
+        void warmSocial().catch((e) => process.env.NODE_ENV !== "production" && console.warn("social warm failed", e));
+      }
     };
     return () => {
       cityWarm.run = null;
     };
-  }, [city, gl, scene, camera, tier]);
+  }, [city, social, gl, scene, camera, tier]);
 
   useEffect(() => () => city.dispose(), [city]);
+  useEffect(() => () => social.dispose(), [social]);
   useEffect(() => () => loader.pipeline.dispose(), [loader]);
 
   useFrame(() => {
@@ -201,7 +266,10 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
     gl.setRenderTarget(null);
     gl.setMRT(null);
     const load = useLoad.getState();
-    if (!withLoader || load.stage === "world") {
+    if (socialStage.active && (!withLoader || load.stage === "world")) {
+      if (tier === "low") gl.render(socialStage.scene, socialStage.camera);
+      else social.get().pipeline.render();
+    } else if (!withLoader || load.stage === "world") {
       if (tier === "low") gl.render(scene, camera);
       else city.get(tier).pipeline.render();
     } else if (load.sceneReady) {

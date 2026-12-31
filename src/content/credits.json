@@ -500,5 +500,21 @@
     "files": [
       "textures/portal/paving.webp"
     ]
+  },
+  {
+    "asset": "Platform logos on the social world's glass displays: GitHub, YouTube, X, Instagram and the RSS mark (the blog), drawn from Simple Icons' path data",
+    "author": "Simple Icons contributors",
+    "source": "Simple Icons 16.42.0",
+    "url": "https://simpleicons.org",
+    "licence": "CC0",
+    "files": []
+  },
+  {
+    "asset": "LinkedIn logo on the social world's glass display, drawn from Font Awesome Free's \"linkedin\" icon",
+    "author": "Fonticons, Inc. (Font Awesome)",
+    "source": "Font Awesome Free 7.3.1",
+    "url": "https://fontawesome.com/license/free",
+    "licence": "CC-BY-4.0",
+    "files": []
   }
 ]

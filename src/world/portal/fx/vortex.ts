@@ -102,11 +102,13 @@ export class Vortex {
   private surgeMesh: THREE.Mesh;
   private keep: { dispose(): void }[] = [];
 
-  constructor(layers: number) {
+  /** radius: the window's (m); placed in the ring's gate (a caller elsewhere, the social world's
+   *  portal, moves the frame itself) */
+  constructor(layers: number, radius: number = PORTAL.gate.r) {
     const G = PORTAL.gate;
     this.frame.position.set(0, G.h, -G.y);
     this.frame.rotation.y = Math.PI; // +z out toward the boulevard
-    const R = G.r;
+    const R = radius;
 
     // ------------------------------------------------------------------ the window
     const discGeo = new THREE.CircleGeometry(R + 0.1, 160);

@@ -56,7 +56,7 @@ type F = THREE.Node<"float">;
 type V3 = THREE.Node<"vec3">;
 
 /** a puff's opacity at its quad's uv: a ragged blob of the noise texture (noise.ts), drifting */
-const puff = Fn(([seed, t, spin]: [F, F, F]) => {
+export const puff = Fn(([seed, t, spin]: [F, F, F]) => {
   const q = uv().sub(0.5).mul(2);
   const c = cos(spin);
   const s = sin(spin);
@@ -70,20 +70,20 @@ const puff = Fn(([seed, t, spin]: [F, F, F]) => {
 });
 
 /** fades a puff where the scene behind it is close: no hard line where it cuts the floor */
-function soft(viewZ: F, range: number) {
+export function soft(viewZ: F, range: number) {
   const scene = perspectiveDepthToViewZ(viewportDepthTexture().x, cameraNear, cameraFar);
   return clamp(viewZ.sub(scene).div(range), 0, 1);
 }
 
 /** a camera-facing quad of `size` (m) round `center` (group frame); returns clip position and
  *  the view-space depth for the fragment */
-function billboard(center: V3, size: F) {
+export function billboard(center: V3, size: F) {
   const pv = modelViewMatrix.mul(vec4(center, 1)).xyz;
   const corner = positionGeometry.xy.mul(size.mul(0.5));
   return { clip: cameraProjectionMatrix.mul(vec4(pv.xy.add(corner), pv.z, 1)), viewZ: varying(pv.z) };
 }
 
-const quadGeometry = () => {
+export const quadGeometry = () => {
   const quad = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;

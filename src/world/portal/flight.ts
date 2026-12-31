@@ -4,6 +4,7 @@ import { pushEvent, type HandPose } from "../bot/drive";
 import { REST } from "../bot/wheel";
 import { setVeil } from "../look/veil";
 import { probeAway } from "../probe/away";
+import { enterSocial } from "../social/state";
 import { probe, probeDrive } from "../probe/physics";
 import { deltaS, wrapS } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
@@ -23,9 +24,11 @@ import { usePortal } from "./state";
 //            mist thrown back, the whump of the air going with her
 //   follow   the camera chases her to the face and stops a hand's width short, looking down the
 //            throat as it pulls: its flow races, the core swells, and it whites out into its light
-//   hold     in the light (the inside trip and the social world go here)
-//   out      the portal throws her back out (for now straight away; later, on the way home): she
-//            brakes on her palms, drops onto the landing on her jets, and the camera hands back
+//   away     through it: the social world (social/) draws instead of the city, flies her down its
+//            tunnel and round its plaza, and calls her back out when she dives into its portal
+//   hold     in the light, when the social world is not ready: straight back out
+//   out      the portal throws her back out, home: she brakes on her palms, drops onto the
+//            landing on her jets, and the camera hands back
 // The cinematic owns the camera and Lyra (probe/away.ts) all the way; Esc skips to the next part.
 // Her lights stay on throughout (switching a light off recompiles every lit material): inside the
 // portal she waits just behind its face, which covers everything behind it.
@@ -72,11 +75,11 @@ function bezierD(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.
     .addScaledVector(d.clone().sub(c), 3 * u * u);
 }
 
-type Pose2 = readonly [HandPose, HandPose];
+export type Pose2 = readonly [HandPose, HandPose];
 /** her hands (bot frame: x forward, y up, z to her right; [her right hand, her left]): at rest; down
  *  and out with the palms down (hovering, climbing); swept back with the palms behind her (flying);
  *  forward with the palms ahead and down (braking) */
-const POSE = {
+export const POSE = {
   rest: [
     { x: 0, y: 0, z: 0 },
     { x: 0, y: 0, z: 0 },
@@ -95,7 +98,7 @@ const POSE = {
   ],
 } as const satisfies Record<string, Pose2>;
 
-type Phase = "off" | "spool" | "rise" | "hover" | "dash" | "follow" | "hold" | "out" | "landed";
+type Phase = "off" | "spool" | "rise" | "hover" | "dash" | "follow" | "away" | "hold" | "out" | "landed";
 
 export class Flight {
   private phase: Phase = "off";
@@ -287,7 +290,7 @@ export class Flight {
   // ------------------------------------------------------------------ the frame
 
   frame(dt: number, camera: THREE.PerspectiveCamera) {
-    if (this.phase === "off") return;
+    if (this.phase === "off" || this.phase === "away") return;
     dt = Math.min(dt, 0.05);
     this.t += dt;
     this.all += dt;
@@ -406,8 +409,11 @@ export class Flight {
     setVeil(ease((this.t - (F.dur - F.white)) / F.white), FLIGHT.white);
     this.thrust = 0;
     if (u >= 1) {
-      this.go("hold");
+      // through: the social world takes over (social/), and throws her back out of here when she
+      // comes home; if it is not ready, the old white hold before she comes straight back out
       setVeil(1, FLIGHT.white);
+      if (enterSocial(() => this.goOut())) this.go("away");
+      else this.go("hold");
     }
   }
 
