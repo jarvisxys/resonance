@@ -2,17 +2,17 @@ import { districtCenter } from "../ring/layout";
 import { deltaS } from "../ring/geometry";
 import { groundAll, probe, probeDrive } from "../probe/physics";
 import { probeAway } from "../probe/away";
+import { Route } from "../probe/route";
 import type { HandPose } from "../bot/drive";
 import { COMMS } from "./config";
 import { strokes, useComms } from "./state";
 
-// Lyra at the message desk. When the form opens she rolls up to the keys on her own wheel, turns to
-// them, and types what the visitor types: every letter sends the hand that would type it to its own
+// Lyra at the message desk. When the form opens she rolls up to the keys on her own wheel, round the
+// desk if she is behind it (probe/route.ts), turns to them, and types what the visitor types: every letter sends the hand that would type it to its own
 // key. Send presses the orange key. Between letters her hands hover and she reads the glass.
 
 const W = COMMS.writer;
 const HALF_PI = Math.PI / 2;
-const STEPS = 28;
 /** her walking speed (bot/wheel.ts), for the lean the wheel gives her */
 const WALK = 9;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -62,11 +62,8 @@ export class Writer {
   ];
   private look = 0;
   private there = false;
-  /** her way there: points along it (from the keys' spot) with the distance run to each; its length, and
-   *  how long it takes; the turn before it, from where, and how long */
-  private way: { x: number; z: number; run: number }[] = [];
-  private length = 0;
-  private time = 1;
+  /** her way there; the turn before she sets off: from where, how far round, how long it takes (s) */
+  private way: Route | null = null;
   private from = 0;
   private turn = 0;
   private turning = 0;
@@ -108,73 +105,37 @@ export class Writer {
     probe.step(0.001, { moveX: 0, moveY: 0, boost: false, hop: false, camYaw: 0 }, undefined, groundAll);
   }
 
-  /** lays her way to the keys: a curve that leaves the desk's side, swings out round its corner if she
-   *  starts beside it, and comes in square to the keys */
+  /** lays her way to the keys: round the desk, out in front of it, and in square to the keys */
   private plan(s: number) {
-    const x0 = deltaS(s, probe.s);
-    const z0 = probe.z;
-    const d = Math.hypot(x0, W.z - z0);
-    const out = z0 - W.z; // how far she is out in front of the keys
-    const beside = out < 1 && Math.abs(x0) > 0.5;
-    const x1 = beside ? Math.sign(x0) * Math.max(Math.abs(x0), z0 < W.z - 0.2 ? W.round : 0) : x0 * 0.62;
-    const z1 = beside ? W.z + W.swing : z0 - out * 0.3;
-    const z2 = W.z + (beside ? W.swing + 0.4 : clamp(d * 0.45, 0.2, 1.8));
-    this.way = [];
-    let run = 0;
-    for (let i = 0; i <= STEPS; i++) {
-      const u = i / STEPS;
-      const v = 1 - u;
-      const [b0, b1, b3] = [v * v * v, 3 * v * v * u, u * u * u];
-      const x = b0 * x0 + b1 * x1;
-      const z = b0 * z0 + b1 * z1 + 3 * v * u * u * z2 + b3 * W.z;
-      const was = this.way[i - 1];
-      if (was) run += Math.hypot(x - was.x, z - was.z);
-      this.way.push({ x, z, run });
+    const from = { x: deltaS(s, probe.s), z: probe.z };
+    if (Math.hypot(from.x, from.z - W.z) < 0.35) {
+      this.there = true; // she is there already
+      return;
     }
-    this.length = run;
-    this.time = clamp(run / W.speed, 0.5, 3);
+    this.way = new Route(s, from, { x: 0, z: W.z + W.front }, { x: 0, z: W.z });
     this.from = probe.yaw;
-    this.turn = run < 0.35 ? 0 : wrap(this.heading(0) - probe.yaw);
+    this.turn = wrap(this.way.heading - probe.yaw);
     this.turning = Math.abs(this.turn) / W.turn;
-    if (run < 0.35) this.there = true; // she is there already
   }
 
-  private heading(i: number) {
-    const a = this.way[Math.min(i, STEPS - 1)];
-    const b = this.way[Math.min(i, STEPS - 1) + 1];
-    return Math.atan2(b.z - a.z, b.x - a.x);
-  }
-
-  /** turns to the curve, then rolls along it. The curve says where she is; her balance and lean are
-   *  the wheel's own, from the speed and the turning it gives her */
+  /** turns to her way, then rolls along it. It says where she is; her balance and lean are the
+   *  wheel's own, from the speed and the turning it gives her */
   private roll(s: number, dt: number) {
     const was = probe.yaw;
-    let [x, z, yaw, v] = [this.way[0].x, this.way[0].z, 0, 0];
+    const at = this.way!.get(this.t - this.turning);
     if (this.t < this.turning) {
       const u = this.t / this.turning;
-      yaw = this.from + this.turn * u * u * (3 - 2 * u);
-    } else {
-      const u = clamp((this.t - this.turning) / this.time, 0, 1);
-      const run = this.length * u * u * (3 - 2 * u);
-      let i = 0;
-      while (i < STEPS - 1 && this.way[i + 1].run < run) i++;
-      const [a, b] = [this.way[i], this.way[i + 1]];
-      const k = clamp((run - a.run) / Math.max(b.run - a.run, 1e-5), 0, 1);
-      x = a.x + (b.x - a.x) * k;
-      z = a.z + (b.z - a.z) * k;
-      const h = this.heading(i);
-      yaw = h + wrap(this.heading(i + 1) - h) * k;
-      v = (this.length * 6 * u * (1 - u)) / this.time;
-      if (u >= 1) this.there = true;
-    }
-    const rate = clamp(wrap(yaw - was) / Math.max(dt, 1e-3), -6, 6);
-    probe.v = v;
+      at.yaw = this.from + this.turn * u * u * (3 - 2 * u);
+      at.v = 0;
+    } else if (this.t >= this.turning + this.way!.time) this.there = true;
+    const rate = clamp(wrap(at.yaw - was) / Math.max(dt, 1e-3), -6, 6);
+    probe.v = at.v;
     probe.yawRate = rate;
-    probe.step(dt, { moveX: 0, moveY: v / WALK, boost: false, hop: false, camYaw: yaw }, undefined, groundAll);
-    probe.s = s + x;
-    probe.z = z;
-    probe.yaw = wrap(yaw);
-    probe.v = v;
+    probe.step(dt, { moveX: 0, moveY: at.v / WALK, boost: false, hop: false, camYaw: at.yaw }, undefined, groundAll);
+    probe.s = s + at.x;
+    probe.z = at.z;
+    probe.yaw = wrap(at.yaw);
+    probe.v = at.v;
     probe.yawRate = this.there ? 0 : rate;
   }
 

@@ -7,8 +7,7 @@ import {
   abs, atan, attribute, cameraPosition, cameraViewMatrix, exp, float, instancedDynamicBufferAttribute, max, min, mix,
   mx_noise_float, pow, select, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4,
 } from "three/tsl";
-import { RING_SHIELD, hitShield } from "../ring/RingShield";
-import { RADIUS } from "../ring/geometry";
+import { PASS, WINDOW_FIELD, hitWindow, nearWindow } from "../ring/shieldPass";
 import { COMET, cometClock, cometCurves, cometTime, mainTimeAt, mainU } from "./flight";
 import { COMET_INTRO } from "./intro";
 import { COMET_LIGHT } from "./light";
@@ -138,6 +137,7 @@ const MAX_SOFT_PX = 150;
 /** its light: on the baked city (comet/light.ts) and the PointLight's candela */
 const LIGHT = { peak: 1.6, cd: 140000 };
 
+const fxClock = () => cometClock.fx;
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 const V = () => new THREE.Vector3();
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -403,7 +403,7 @@ function makeTmp() {
     p: V(), q: V(), t: V(), n1: V(), toCam: V(), side: V(), axis: V(), head: V(), dir: V(), vel: V(), split: V(), fwd: V(),
     spine: { p: [], t: [], n1: [], n2: [], age: [], d: [] } as Spine,
     debt: { main: {} as Debt, blue: {} as Debt, red: {} as Debt, plumeBlue: 0, plumeRed: 0 },
-    shieldHit: false, burst: false, struck: { blue: false, red: false }, lastT: -1, warm: 0,
+    shieldHit: false, through: V(), burst: false, struck: { blue: false, red: false }, lastT: -1, warm: 0,
     off: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("comet") === "0",
   };
 }
@@ -747,12 +747,17 @@ function updateComet(S: Scene, tmp: Tmp, state: RootState, delta: number) {
   frag("red", 1, S.heads.red, S.heads.flareRed);
   flush(S);
 
-  // ---- the ring's shield answers as the comet goes through its plane ----
-  if (!tmp.shieldHit && tmp.head.z < RING_SHIELD.z && !flown) {
-    tmp.shieldHit = true;
-    const C2 = 2 * Math.PI * RADIUS;
-    const ang = Math.atan2(tmp.head.x, -tmp.head.y);
-    hitShield((((ang * RADIUS) % C2) + C2) % C2, RING_SHIELD.top, state.clock.elapsedTime);
+  // ---- the window's field answers as the comet goes through it (ring/shieldPass.ts): its cells light
+  // as it nears, fire as it goes through, and pulse while the tail follows ----
+  const off = tmp.head.z - WINDOW_FIELD.z;
+  if (!flown && off > -PASS.comet.feel && off < PASS.comet.feel) {
+    if (off > 0) tmp.through.copy(tmp.head);
+    const tail = off > 0 ? 0 : 1 + off / PASS.comet.feel;
+    nearWindow("comet", tmp.through.x, tmp.through.y, off, tail, fxClock);
+    if (!tmp.shieldHit && off < 0) {
+      tmp.shieldHit = true;
+      hitWindow("comet", tmp.head.x, tmp.head.y, 1, fxClock);
+    }
   }
 }
 

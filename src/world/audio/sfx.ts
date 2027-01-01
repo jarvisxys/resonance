@@ -11,6 +11,8 @@ import { audio } from "./engine";
 //   hum       the open portal's drone, a loop with its own level
 //   jet       hand repulsors: a whine climbing with the thrust over a roar and a hiss, a loop that
 //             follows Lyra
+//   shimmer   the window's hex field as something goes through it: glass tones falling away in
+//             turn over a breath of air
 //   thud      a landing: a soft low thump with a scuff of dust
 
 type P = { x: number; y: number; z: number };
@@ -175,6 +177,57 @@ export function whoosh(pos: P, close = false, power = 1) {
   o.connect(og).connect(out);
   o.start(at);
   o.stop(at + 1);
+}
+
+/** the window's hex field struck; ref: the distance (m) at which it is at full level */
+export function shimmer(pos: P, power = 0.6, ref = 24) {
+  const ctx = audio.ctx;
+  if (!audio.on || !ctx) return;
+  const out = audio.place(pos, ref);
+  if (!out) return;
+  const t0 = ctx.currentTime + 0.01;
+  // struck glass: partials that do not quite agree, each ringing in its own moment
+  const root = rnd(560, 640);
+  [1, 1.51, 2.03, 2.76, 3.42, 4.37, 5.6].forEach((r, i) => {
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(root * r * 1.02, t0);
+    o.frequency.exponentialRampToValueAtTime(root * r * 0.985, t0 + 1.2);
+    const g = ctx.createGain();
+    const at = t0 + (i === 0 ? 0 : rnd(0.01, 0.34));
+    const len = rnd(0.5, 1.3) / (1 + i * 0.16);
+    env(g, at, [
+      [0.006, (power * 0.13) / (1 + i * 0.35)],
+      [len, 0.0005],
+    ]);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + len + 0.05);
+  });
+  // the air let through
+  const n = noiseSrc(ctx);
+  const bp = filt(ctx, "bandpass", 2600, 0.8);
+  bp.frequency.setValueAtTime(3800, t0);
+  bp.frequency.exponentialRampToValueAtTime(700, t0 + 0.9);
+  const g = ctx.createGain();
+  env(g, t0, [
+    [0.03, power * 0.22],
+    [1.0, 0.0005],
+  ]);
+  n.connect(bp).connect(g).connect(out);
+  n.start(t0, rnd(0, 1.5));
+  n.stop(t0 + 1.1);
+  // and the field giving way
+  const o = ctx.createOscillator();
+  o.frequency.setValueAtTime(140, t0);
+  o.frequency.exponentialRampToValueAtTime(44, t0 + 0.5);
+  const og = ctx.createGain();
+  env(og, t0, [
+    [0.015, power * 0.5],
+    [0.6, 0.0005],
+  ]);
+  o.connect(og).connect(out);
+  o.start(t0);
+  o.stop(t0 + 0.7);
 }
 
 /** energy building over dur seconds */

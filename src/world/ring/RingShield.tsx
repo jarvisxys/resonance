@@ -5,24 +5,24 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import {
   abs, dot, exp, float, positionView, fwidth, max, mix, mod, normalView, positionViewDirection, pow, select, smoothstep, time,
-  uniform, uv, vec2, vec3,
+  uv, vec2, vec3,
 } from "three/tsl";
 import { CIRCUMFERENCE, toWorld } from "./geometry";
 import { MeshBuilder } from "./meshBuilder";
 import { RING_WALL } from "./RingWall";
+import { CELL, WINDOW_FIELD, WindowField } from "./shieldPass";
 
 // The ring's shield on the open window side (the emitter blades in RingWall's "open" window
 // hold it): a field from the rim up to the top of the habitat, invisible looking straight out
-// at Earth, a faint hex lattice only at grazing angles, with a slow scan rising through it.
-// RING_SHIELD_HIT makes a ripple run out from a point (the comet passing through, comet/).
+// at Earth, a faint hex lattice only at grazing angles, with a slow scan rising through it. Where
+// something passes it (the drone, the comet, a message to Earth) its cells light: shieldPass.ts.
 
 export const RING_SHIELD = {
   enabled: true,
   /** the plane it sits in (z) and its height (m) */
-  z: -60.7,
-  top: 120,
-  /** hex cell size (m) and line width (in cells) */
-  cell: 6,
+  z: WINDOW_FIELD.z,
+  top: WINDOW_FIELD.top,
+  /** line width (in cells; the cell's size: shieldPass.ts) */
   line: 0.03,
   color: "#7fd8ff",
   /** strength straight on (0: invisible) and at grazing angles, and how fast it rises to it */
@@ -35,18 +35,7 @@ export const RING_SHIELD = {
   fadeTop: 0.55,
   /** a brighter band rising slowly through it (m/s, band height m, strength) */
   scan: { speed: 9, height: 14, gain: 0.5 },
-  /** the ripple: ring wave speed (m/s), width (m), how long it lasts (s), strength */
-  ripple: { speed: 160, width: 7, life: 3.2, gain: 1.1 },
 };
-
-/** Where the shield was last hit (s along the ring, h height) and how long ago (s): call hitShield. */
-export const RING_SHIELD_HIT = { s: uniform(0), h: uniform(60), age: uniform(1000) };
-const hitAt = { t: -1000 };
-export function hitShield(s: number, h: number, now: number) {
-  RING_SHIELD_HIT.s.value = s;
-  RING_SHIELD_HIT.h.value = h;
-  hitAt.t = now;
-}
 
 const SEGMENTS = 900;
 
@@ -76,7 +65,7 @@ function shieldMaterial() {
   });
   const p = uv(); // metres
   // hex lattice: nearest of two offset rectangular grids, then the distance to the hex edge
-  const q = p.div(S.cell);
+  const q = p.div(CELL);
   const r = vec2(1, 1.7320508);
   const hlf = r.mul(0.5);
   const a = mod(q, r).sub(hlf);
@@ -95,35 +84,30 @@ function shieldMaterial() {
   const fade = float(1).sub(smoothstep(float(S.fadeTop), float(1), hN));
   const scanY = mod(time.mul(S.scan.speed), float(S.top * 1.6));
   const scan = exp(abs(p.y.sub(scanY)).div(S.scan.height).negate()).mul(S.scan.gain);
-  // the ripple from the last hit (s wraps round the ring)
-  const H = RING_SHIELD_HIT;
-  const ds0 = mod(p.x.sub(H.s).add(CIRCUMFERENCE / 2), float(CIRCUMFERENCE)).sub(CIRCUMFERENCE / 2);
-  const dist = vec2(ds0, p.y.sub(H.h)).length();
-  const age = H.age;
-  const front = age.mul(S.ripple.speed);
-  const wave = exp(pow(dist.sub(front).div(S.ripple.width), 2).negate());
-  const life = float(1).sub(smoothstep(float(0), float(S.ripple.life), age)).mul(age.greaterThan(0).select(1, 0));
-  const ripple = wave.mul(life).mul(S.ripple.gain);
   const near = smoothstep(float(S.far[1]), float(S.far[0]), positionView.z.negate());
-  const glow = lineMask.mul(graze.add(ripple.mul(0.5))).mul(fade.add(scan)).add(ripple.mul(0.08).mul(fade));
-  m.colorNode = vec3(...new THREE.Color(S.color).toArray()).mul(glow).mul(near.add(ripple.mul(0.3)).min(1));
+  m.colorNode = vec3(...new THREE.Color(S.color).toArray()).mul(lineMask.mul(graze).mul(fade.add(scan))).mul(near);
   return m;
 }
 
 function Shield() {
   const geo = useMemo(() => shieldGeometry(), []);
   const mat = useMemo(() => shieldMaterial(), []);
+  const field = useMemo(() => new WindowField(), []);
   useEffect(
     () => () => {
       geo.dispose();
       mat.dispose();
+      field.dispose();
     },
-    [geo, mat],
+    [geo, mat, field],
   );
-  useFrame(({ clock }) => {
-    RING_SHIELD_HIT.age.value = clock.elapsedTime - hitAt.t;
-  });
-  return <mesh geometry={geo} material={mat} renderOrder={3} frustumCulled={false} />;
+  useFrame((_, dt) => field.frame(Math.min(dt, 0.05)));
+  return (
+    <>
+      <mesh geometry={geo} material={mat} renderOrder={3} frustumCulled={false} />
+      <primitive object={field.mesh} />
+    </>
+  );
 }
 
 /** The shield (only with the open window side). */

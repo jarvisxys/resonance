@@ -12,6 +12,68 @@
   pointer-events: none;
 }
 
+/* while the camera watches the antenna turn: what it is doing, and how to go straight on */
+.turning {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(44px, 8vh, 84px);
+  z-index: 4;
+  translate: -50% 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ceramic);
+  text-shadow: 0 0 10px rgb(7 8 12 / 0.9);
+  pointer-events: none;
+  animation: show 0.5s 0.7s ease-out both;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+.skip {
+  color: rgb(230 236 245 / 0.72);
+}
+
+.skip kbd {
+  font: inherit;
+  color: var(--c-ion-cyan);
+  border: 1px solid rgb(111 227 242 / 0.5);
+  background: rgb(7 8 12 / 0.5);
+  padding: 4px 8px;
+  margin-right: 6px;
+}
+
+.tap {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .key {
+    display: none;
+  }
+
+  .tap {
+    display: inline;
+  }
+}
+
+@media (max-width: 600px) {
+  .turning {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
 /* a phone: the whole form in view, Send included */
 @media (max-width: 600px) and (orientation: portrait) {
   .card.card {

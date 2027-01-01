@@ -66,6 +66,18 @@ export class Paths {
     this.tex.needsUpdate = true;
   }
 
+  /** where a row first goes through the plane z (running toward -z): how far along it (0..1), and the place */
+  through(row: number, z: number) {
+    const at = (i: number) => this.data.subarray((row * COLS + i) * 4, (row * COLS + i) * 4 + 3);
+    for (let i = 1; i < COLS; i++) {
+      const [a, b] = [at(i - 1), at(i)];
+      if (a[2] < z || b[2] >= z) continue;
+      const k = (a[2] - z) / (a[2] - b[2]);
+      return { u: (i - 1 + k) / (COLS - 1), x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k };
+    }
+    return null;
+  }
+
   /** the point and radius at u (0..1) of a row */
   at(u: F, row: F) {
     const f = u.clamp(0, 1).mul(COLS - 1);

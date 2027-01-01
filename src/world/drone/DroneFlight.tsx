@@ -16,7 +16,10 @@ export function DroneFlight({ reducedMotion }: { reducedMotion: boolean }) {
   const mode = useWorld((s) => s.mode);
   const gltf = useLoader(GLTFLoader, ASSEMBLY.model, withMeshopt);
   const loop = useMemo(() => new FlightLoop(gltf.scene), [gltf]);
-  useEffect(() => () => loop.dispose(), [loop]);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __flight: loop });
+    return () => loop.dispose();
+  }, [loop]);
 
   useEffect(() => {
     if (mode !== "drone") return;

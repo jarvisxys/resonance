@@ -2,6 +2,8 @@ import * as THREE from "three/webgpu";
 import { whoosh, riser, clunk } from "../audio/sfx";
 import { answer, earthPlace, globe } from "../look/earth";
 import { SPACE } from "../look/Space";
+import { Route } from "../probe/route";
+import { WINDOW_FIELD, hitWindow, nearWindow } from "../ring/shieldPass";
 import { Antenna, type AntennaMaps } from "./antenna";
 import { COMMS } from "./config";
 import { MessageDesk } from "./desk";
@@ -55,6 +57,9 @@ export class Uplink {
   private charge = 0;
   private emit = T.emit;
   private frames = 0;
+  /** where the words go through the window's field, and how long after they leave (s) */
+  private gate: { x: number; y: number; after: number } | null = null;
+  private passed = false;
   private drive: Drive | null = null;
   private lastTurn = 0;
   private keys = 0;
@@ -141,6 +146,8 @@ export class Uplink {
       [off(mouth), off(mouth + 60), off(200), off(420).lerp(this.target, 0.15), off(700).lerp(this.target, 0.55), this.target.clone()],
       (u) => 10 * Math.pow(1 - u, 0.8) + 1.2,
     );
+    const g = this.beam.through(0, WINDOW_FIELD.z);
+    this.gate = g && { x: g.x, y: g.y, after: T.flight * Math.pow(g.u, 1 / BEAM_EASE) };
   }
 
   private go(p: Phase) {
@@ -183,6 +190,7 @@ export class Uplink {
         this.words.time.value = 0;
         this.out.time.value = 0;
         this.out.stop.value = this.emit + 0.5;
+        this.passed = false;
         this.go("fire");
         whoosh(this.middle, false, 0.9);
       }
@@ -223,6 +231,13 @@ export class Uplink {
     if (this.words.time.value >= 0) this.words.time.value += dt;
     const s = (x: number) => Math.pow(clamp01(x / T.flight), BEAM_EASE);
     const ft = this.out.time.value;
+    // the window's hex field lights where the words go through it, for as long as they do
+    const through = this.gate && ft >= 0 ? ft - this.gate.after : -1;
+    if (this.gate && through >= 0 && through < this.emit + 0.5) {
+      if (!this.passed) hitWindow("message", this.gate.x, this.gate.y);
+      this.passed = true;
+      nearWindow("message", this.gate.x, this.gate.y, 0, 1);
+    }
     this.shaft.head.value = s(ft) * 1.1;
     this.shaft.tail.value = ft > this.emit ? s(ft - this.emit) * 1.1 : -0.06;
     this.shaft.level.value = ft >= 0 ? 0.85 : 0;
@@ -241,7 +256,7 @@ export class Uplink {
     // ---- the desk
     if (st.focus && strokes.n !== this.keys) key(this.ping);
     this.keys = strokes.n;
-    this.desk.update(dt, pilot, !this.still && (this.phase !== "rest" || st.stage === "sent") && st.stage !== "write", (camera as THREE.PerspectiveCamera).aspect < 1);
+    this.desk.update(dt, pilot, !this.still && (this.phase !== "rest" || st.stage === "sent") && st.stage !== "write", (camera as THREE.PerspectiveCamera).aspect < 1, this.turn);
     this.writer.update(Math.min(rawDt, 0.1), pilot && useComms.getState().focus);
     this.screen.update(dt, {
       near,
@@ -286,14 +301,14 @@ export class Uplink {
 
   /** dev handle for the review scripts */
   devHandle() {
-    if (process.env.NODE_ENV !== "production") Object.assign(window, { __uplink: this, __comms: useComms, __commsCfg: COMMS });
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __uplink: this, __comms: useComms, __commsCfg: COMMS, __Route: Route });
   }
 
   dispose() {
     this.desk.release();
     this.writer.release();
     this.drive?.stop();
-    useComms.setState({ prompt: false, focus: false, away: false });
+    useComms.setState({ prompt: false, focus: false, away: false, turning: false });
     aimed.value = signalOn.value = firing.value = 0;
     answer.age.value = -1;
     answer.level.value = 0;

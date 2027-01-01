@@ -26,9 +26,24 @@ export const QUAD = {
   crashSpeed: 5.5,
   /** ceiling (m above the floor): the ring's air thins out toward the axis */
   ceiling: 260,
+  /** out through the window (and round the ring's outside): how far from the ring it may go, across (m)
+   *  and below its floor (m) */
+  out: 420,
+  below: 150,
   /** fixed physics step (s) */
   step: 1 / 240,
 };
+
+/** the ring itself, as the drone meets it, from its models (ring/RingWall.tsx; z across, h up): the hull
+ *  under the floor, the tall wall, the rail along the window, and the posts standing out from it: one
+ *  every `every` metres from z/h `from` to `to`, its half thickness; the tall ones in every tenth */
+export const RIM = {
+  hull: { z: [-62, 71.6], h: [-10.2, 0] },
+  wall: { z: [59, 71.6], h: [-10.2, 120.5] },
+  rail: { z: [-61.9, -59], h: [-10.2, 1.9] },
+  blade: { from: [-60, 1], to: [-63.4, 11.5], r: 0.16 },
+  pylon: { from: [-60.6, 1], to: [-67.6, 43.2], r: 0.75 },
+} as const;
 
 /** Betaflight "actual" rates per axis (deg/s): centre sensitivity, max rate, expo */
 export const RATES = {

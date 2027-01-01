@@ -76,4 +76,4 @@ export function exitDrone() {
 }
 
 // dev-only: the review scripts read the flight's telemetry
-if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") Object.assign(window, { __tel: telemetry });
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") Object.assign(window, { __tel: telemetry, __drone: { start: startDrone, state: useDrone, launch } });

@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import { rigMaterial } from "../assembly/rigs";
 import { FPV } from "../look/fpv";
 import { deltaS, upAt } from "../ring/geometry";
+import { WINDOW_FIELD, hitWindow, nearWindow } from "../ring/shieldPass";
 import { CAMERA, LINK, QUAD } from "./config";
 import { Quad } from "./quad";
 import { droneCmd, exitDrone, launch, nextMode, telemetry, useDrone } from "./state";
@@ -36,6 +37,8 @@ export class FlightLoop {
   private f = new THREE.Vector3();
   private r = new THREE.Vector3();
   private cam = new THREE.Vector3();
+  /** which side of the window's hex field it was on */
+  private off = 0;
 
   constructor(scene: THREE.Object3D) {
     const tpl = scene.getObjectByName("rig_drone");
@@ -118,6 +121,7 @@ export class FlightLoop {
       resetKeyboardThrottle(d.mode === "cine" ? 0.5 : 0);
       this.crashT = 0;
       this.chaseInit = false;
+      this.off = quad.z - WINDOW_FIELD.z;
       telemetry.time = 0;
       useDrone.setState({ armed: false, crashed: false, warn: null });
     }
@@ -164,6 +168,12 @@ export class FlightLoop {
       if (this.crashT <= 0) droneCmd.reset = true;
     }
     if (quad.armed) telemetry.time += dt;
+
+    // the window's hex field: its cells light as the quad comes up to it, and fire as it goes through
+    const off = quad.z - WINDOW_FIELD.z;
+    if (off * this.off < 0) hitWindow("drone", quad.p.x, quad.p.y, 0.75 + Math.min(0.6, quad.v.length() / 30));
+    this.off = off || this.off;
+    nearWindow("drone", quad.p.x, quad.p.y, off);
 
     // ---- telemetry ----
     const { u, f, r, v } = this;

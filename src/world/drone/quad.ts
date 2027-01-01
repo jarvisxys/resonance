@@ -1,14 +1,15 @@
 import * as THREE from "three/webgpu";
-import { RADIUS, deltaS, tangentAt, toWorld, upAt, wrapS } from "../ring/geometry";
-import { HALF_WIDTH, WINDOW_EDGE } from "../ring/geometry";
+import { CIRCUMFERENCE, RADIUS, deltaS, tangentAt, toWorld, upAt, wrapS } from "../ring/geometry";
+import { RING_WALL, pylonAt } from "../ring/RingWall";
 import { nearbyBuildings } from "../ring/layout";
-import { BATTERY, MODES, QUAD, RATES, type FlightMode } from "./config";
+import { BATTERY, MODES, QUAD, RATES, RIM, type FlightMode } from "./config";
 
 // The quad's flight model. A rigid body in world space under the ring's spin gravity (9.81
 // m/s^2 outward from the axis): four motors summed into one thrust along the body's up axis
 // with motor lag, a flight controller that tracks body rates (acro) or an attitude (angle) or
-// velocities (cine), quadratic drag per body axis, and collisions with the floor, the rims
-// and every building box. Body frame as three.js: x right, y up (thrust), z back; the
+// velocities (cine), quadratic drag per body axis, and collisions with the floor, the ring's
+// own hull, wall and window posts, and every building box. Past the window it is open space: it may
+// fly right round the ring's outside. Body frame as three.js: x right, y up (thrust), z back; the
 // camera looks down -z.
 
 export type Sticks = { thr: number; yaw: number; pitch: number; roll: number };
@@ -34,6 +35,7 @@ const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
+type Push = (ns: number, nz: number, nh: number, depth: number) => void;
 export type Contact = { crash: boolean; speed: number } | null;
 
 export class Quad {
@@ -186,6 +188,40 @@ export class Quad {
     return this.collide();
   }
 
+  /** down on the floor: a gentle touch is a landing, anything else a crash */
+  private land(u: THREE.Vector3, push: Push, res: { hit: Contact }) {
+    const vn = -this.v.dot(u);
+    push(0, 0, 1, QUAD.skid - this.h);
+    this.h = QUAD.skid;
+    const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(this.q).dot(u);
+    if (vn < QUAD.crashSpeed && upright > 0.6) {
+      this.grounded = true;
+      if (res.hit && !res.hit.crash) res.hit = null; // a landing, not a hit
+    } else if (res.hit) {
+      res.hit.crash = true;
+    }
+  }
+
+  /** the ring's tall wall, the rail along its window, and the posts standing out from it */
+  private rims(push: Push, R: number) {
+    for (const b of [RIM.wall, RIM.rail]) {
+      const out = [this.z - b.z[0] + R, b.z[1] + R - this.z, b.h[1] + R - this.h];
+      if (Math.min(...out) <= 0 || this.h < b.h[0]) continue;
+      const k = out.indexOf(Math.min(...out));
+      push(0, k === 0 ? -1 : k === 1 ? 1 : 0, k === 2 ? 1 : 0, out[k]);
+    }
+    if (this.z > RIM.blade.from[0] + 1 || this.z < RIM.pylon.to[0] - 2 || this.h < 0) return;
+    const len = CIRCUMFERENCE / RING_WALL.modules;
+    const i = Math.round(this.s / len);
+    const p = pylonAt(i) ? RIM.pylon : RIM.blade;
+    // the nearest place on the post's line, in (along, z, h)
+    const [dz, dh] = [p.to[0] - p.from[0], p.to[1] - p.from[1]];
+    const k = THREE.MathUtils.clamp(((this.z - p.from[0]) * dz + (this.h - p.from[1]) * dh) / (dz * dz + dh * dh), 0, 1);
+    const n = [deltaS(i * len, this.s), this.z - p.from[0] - dz * k, this.h - p.from[1] - dh * k];
+    const d = Math.hypot(...n);
+    if (d < p.r + R && d > 1e-4) push(n[0] / d, n[1] / d, n[2] / d, p.r + R - d);
+  }
+
   /** ring coordinates from the world position, then pushes out of everything it touches */
   private collide(): Contact {
     const r = Math.hypot(this.p.x, this.p.y);
@@ -198,7 +234,7 @@ export class Quad {
     const u = upAt(this.s, new THREE.Vector3());
 
     // push along a ring-frame normal (ns, nz, nh) by depth; returns the impact speed
-    const push = (ns: number, nz: number, nh: number, depth: number) => {
+    const push: Push = (ns, nz, nh, depth) => {
       const n = new THREE.Vector3().addScaledVector(t, ns).addScaledVector(Z, nz).addScaledVector(u, nh).normalize();
       this.p.addScaledVector(n, depth);
       const vn = this.v.dot(n);
@@ -213,26 +249,34 @@ export class Quad {
 
     // the floor (skids) and the ceiling
     this.grounded = false;
-    if (this.h < QUAD.skid) {
-      const vn = -this.v.dot(u);
-      push(0, 0, 1, QUAD.skid - this.h);
-      this.h = QUAD.skid;
-      const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(this.q).dot(u);
-      if (vn < QUAD.crashSpeed && upright > 0.6) {
-        this.grounded = true;
-        if (res.hit && !res.hit.crash) res.hit = null; // a landing, not a hit
-      } else if (res.hit) {
-        res.hit.crash = true;
-      }
+    const over = this.z > RIM.hull.z[0] && this.z < RIM.hull.z[1];
+    if (this.h < QUAD.skid && over) {
+      // on it from above, or at the hull from outside: whichever face is nearest
+      const side = this.z - RIM.hull.z[0] + R;
+      const far = RIM.hull.z[1] + R - this.z;
+      const under = this.h - RIM.hull.h[0] + R;
+      const top = QUAD.skid - this.h;
+      if (under <= 0) {
+        // clear below it
+      } else if (top <= Math.min(side, far, under)) this.land(u, push, res);
+      else if (under < Math.min(side, far)) push(0, 0, -1, under);
+      else if (side < far) push(0, -1, 0, side);
+      else push(0, 1, 0, far);
     }
     if (this.h > QUAD.ceiling) push(0, 0, -1, this.h - QUAD.ceiling);
-
-    // the rims: the tall wall side and the window edge
-    if (this.z > HALF_WIDTH - 1 - R) push(0, -1, 0, this.z - (HALF_WIDTH - 1 - R));
-    else if (this.z < WINDOW_EDGE + 0.6 + R) push(0, 1, 0, WINDOW_EDGE + 0.6 + R - this.z);
+    this.rims(push, R);
+    // the end of its range, out in space: held there, no harm done
+    const hold = (n: THREE.Vector3, depth: number) => {
+      if (depth <= 0) return;
+      this.p.addScaledVector(n, depth);
+      this.v.addScaledVector(n, Math.max(0, -this.v.dot(n)));
+    };
+    hold(Z, -QUAD.out - this.z);
+    hold(Z.clone().negate(), this.z - QUAD.out);
+    hold(u, -QUAD.below - this.h);
 
     // buildings: boxes from the floor up to h (landing on a roof is allowed)
-    for (const bl of nearbyBuildings(this.s)) {
+    for (const bl of this.h < -1 ? [] : nearbyBuildings(this.s)) {
       if (this.h - R > bl.h) continue;
       const ds = deltaS(bl.s, this.s);
       const dz = this.z - bl.z;

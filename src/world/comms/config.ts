@@ -45,23 +45,33 @@ export const COMMS = {
 
   /** where the desk's prompt is offered: centre (ds, z) and how near (m) */
   desk: { ds: 0, z: -17, r: 5 },
-  /** framed shots, [ds, z, height] of the eye and of what it looks at: writing (over the desk, the
-   *  antenna behind it, the form on the right), and sending (from beside the tower, out to Earth) */
-  write: { eye: [-2.4, -13.8, 3.0], look: [1.5, -24.3, 2.3] } as Record<"eye" | "look", V3>,
+  /** framed shots, [ds, z, height] of the eye and of what it looks at. First the dish swinging to Earth,
+   *  from out on the boulevard with Lyra rolling up to the desk below it: the eye drifts from `a` to `b`
+   *  as the dish comes round. Not shown if the dish is already past `skip` of its turn; at `until` of it
+   *  (or at any key) the camera goes on to the desk, in `settle` seconds */
+  turn: {
+    a: { eye: [11.5, -4.2, 2.1], look: [0.4, -40, 11.6] } as Record<"eye" | "look", V3>,
+    b: { eye: [15.5, -7.4, 2.5], look: [3.6, -43, 13] } as Record<"eye" | "look", V3>,
+    tallA: { eye: [8, 1, 2.6], look: [1.5, -40, 13] } as Record<"eye" | "look", V3>,
+    tallB: { eye: [11, -2, 2.8], look: [4.2, -42, 14] } as Record<"eye" | "look", V3>,
+    skip: 0.3,
+    until: 0.82,
+    settle: 1.9,
+  },
+  /** writing (over Lyra's shoulder, near enough to read the glass, the form on the right), and sending
+   *  (from beside the tower, out to Earth) */
+  write: { eye: [-1.65, -16.05, 2.35], look: [0.72, -19.4, 1.5] } as Record<"eye" | "look", V3>,
   /** the same on a portrait screen, where the form covers the lower part */
   writeTall: { eye: [-2.0, -11, 3.6], look: [0.1, -18.5, -1.4] } as Record<"eye" | "look", V3>,
   send: { eye: [28, -24, 7], look: [10, -64, 13.8] } as Record<"eye" | "look", V3>,
 
-  /** Lyra at the keys (writer.ts): where she stands, [ds, z]; her way there: its mean speed (m/s), how
-   *  fast she turns to it (rad/s), and, starting beside the desk, how far out she swings (m) and how far
-   *  to its side she keeps (m) */
+  /** Lyra at the keys (writer.ts): where she stands, [ds, z]; how fast she turns to set off (rad/s), and
+   *  how far out before the keys she lines up with them (m). Her pace: probe/route.ts */
   writer: {
     ds: -0.2,
     z: -18.06,
-    speed: 2.5,
     turn: 5.5,
-    swing: 2.1,
-    round: 2.9,
+    front: 1.5,
     /** a key press and how soon the hand is home again (s); how high a palm rests on a key, and hovers (m) */
     tap: 0.15,
     back: 1.1,

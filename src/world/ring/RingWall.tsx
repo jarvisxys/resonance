@@ -91,13 +91,16 @@ function slot(i: number) {
   return ((((i + per / 2) % per) + per) % per) - per / 2;
 }
 
+/** whether the window post of module i is one of the tall ones */
+export const pylonAt = (i: number) => RING_WALL.pylons.includes(slot(i));
+
 /** The variants module i is built from: its wall, and its window side (if any). */
 function variantsOf(i: number, win: typeof RING_WALL.window): Variant[] {
   const k = slot(i);
   const wall: Variant = k === RING_WALL.station ? "t" : k === RING_WALL.portal ? "p" : "s";
   if (win === "none") return [wall];
   if (win === "glass") return [wall, "wg"];
-  return [wall, RING_WALL.pylons.includes(k) ? "wp" : "wb"];
+  return [wall, pylonAt(i) ? "wp" : "wb"];
 }
 
 /**
