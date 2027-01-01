@@ -31,10 +31,14 @@ import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { ssr } from "three/addons/tsl/display/SSRNode.js";
 import { useLoad } from "./load";
 import { loaderStage } from "./loader/stage";
+import { filmGlow, installFilm, onFilm } from "./look/film";
 import { FPV } from "./look/fpv";
 import { LOOK } from "./look/look";
+import { startLevel, testDrive } from "./look/Quality";
 import { cityWarm, warmFromViews } from "./look/warm";
 import { sceneFlash } from "./look/flash";
+import { roadDeck } from "./road/config";
+import { sheen } from "./road/sheen";
 import { SOCIAL_VIEWS, socialStage } from "./social/stage";
 import { useWorld, type Tier } from "./store";
 
@@ -55,6 +59,14 @@ import { useWorld, type Tier } from "./store";
 // Lyra is inside, and compiled with the city during loading.
 
 const toVec3 = (hex: string) => vec3(...new THREE.Color(hex).toArray());
+
+/** The low tier keeps the glow, the grade and the smoothing (they are what makes a neon street look lit),
+ *  worked out small. Off: it draws straight to the screen, as it first did. */
+const LOW = { glow: true };
+/** the glow's size relative to the picture */
+const GLOW_SCALE: Record<Tier, number> = { high: 0.5, medium: 0.25, low: 0.25 };
+/** this tier draws straight to the screen, without the passes that follow the scene */
+const plain = (tier: Tier) => tier === "low" && !LOW.glow;
 
 /** the social world's bloom: its neon wants a wider, stronger glow than the city's */
 const SOCIAL_BLOOM = { strength: 0.8, radius: 0.5, threshold: 0.72 };
@@ -91,7 +103,7 @@ function grade(input: THREE.Node<"vec4">) {
   })();
 }
 
-function cityPipeline(gl: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, withSSR: boolean) {
+function cityPipeline(gl: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, withSSR: boolean, film: THREE.ToneMapping) {
   const rp = new THREE.RenderPipeline(gl);
   const scenePass = pass(scene, camera);
   if (withSSR) {
@@ -138,9 +150,10 @@ function cityPipeline(gl: THREE.WebGPURenderer, scene: THREE.Scene, camera: THRE
     // weighted by the surface's own reflectivity: puddles mirror, damp stone only sheens
     lit = vec4(lit.rgb.add(reflections.rgb.mul(wet.x)), 1);
   }
-  const glow = bloom(lit, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+  const halo = filmGlow();
+  const glow = bloom(lit, halo.strength, halo.radius, LOOK.bloom.threshold);
   rp.outputColorTransform = false;
-  rp.outputNode = fxaa(grade(renderOutput(lit.add(glow))));
+  rp.outputNode = fxaa(grade(renderOutput(lit.add(glow), film)));
   return { pipeline: rp, glow, reflections, scenePass };
 }
 
@@ -150,19 +163,26 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
   const camera = useThree((s) => s.camera);
   const tier = useWorld((s) => s.tier);
 
+  // how the city's light is developed for the screen (look/film.ts)
+  const film = useMemo(() => installFilm(gl), [gl]);
+
   // built lazily per tier: high = with SSR, medium = without
   const city = useMemo(() => {
     const built: Partial<Record<Tier, ReturnType<typeof cityPipeline>>> = {};
     return {
       get(t: Tier) {
         const key = t === "high" ? "high" : "medium";
-        return (built[key] ??= cityPipeline(gl, scene, camera, key === "high" && LOOK.ssr.enabled));
+        return (built[key] ??= cityPipeline(gl, scene, camera, key === "high" && LOOK.ssr.enabled, film));
+      },
+      draw(t: Tier) {
+        if (plain(t)) onFilm(gl, film, () => gl.render(scene, camera));
+        else this.get(t).pipeline.render();
       },
       dispose() {
         Object.values(built).forEach((b) => b?.pipeline.dispose());
       },
     };
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, film]);
 
   // the loader scene: darker, so its lamps and LEDs bloom a little wider
   const loader = useMemo(() => {
@@ -181,7 +201,7 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
     return {
       get() {
         if (!built.p) {
-          const p = cityPipeline(gl, socialStage.scene, socialStage.camera, false);
+          const p = cityPipeline(gl, socialStage.scene, socialStage.camera, false, THREE.NeutralToneMapping);
           p.glow.strength.value = SOCIAL_BLOOM.strength;
           p.glow.radius.value = SOCIAL_BLOOM.radius;
           p.glow.threshold.value = SOCIAL_BLOOM.threshold;
@@ -196,15 +216,14 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
   }, [gl]);
 
   useEffect(() => {
-    if (tier !== "low") city.get(tier).glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
-    if (tier !== "low") social.get().glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
-    loader.glow.setResolutionScale(tier === "high" ? 0.5 : 0.25);
+    for (const g of plain(tier) ? [loader.glow] : [city.get(tier).glow, social.get().glow, loader.glow]) g.setResolutionScale(GLOW_SCALE[tier]);
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __low: LOW, __bloom: plain(tier) ? null : city.get(tier).glow });
   }, [city, social, loader, tier]);
 
-  // compile the city for the pass that will draw it (low tier draws to the canvas itself)
+  // compile the city for the pass that will draw it (a plain low tier draws to the canvas itself)
   useEffect(() => {
     const compile = () => {
-      if (tier === "low") return gl.compileAsync(scene, camera);
+      if (plain(tier)) return gl.compileAsync(scene, camera);
       const { scenePass } = city.get(tier);
       // set as in the pass's own setup(), so the warmed pipelines match the drawn ones
       scenePass.renderTarget.texture.type = gl.getOutputBufferType();
@@ -229,7 +248,7 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
         cam.lookAt(...v.to);
         cam.updateMatrixWorld();
         const done =
-          tier === "low"
+          plain(tier)
             ? gl.compileAsync(S.scene, cam)
             : (() => {
                 const { scenePass } = social.get();
@@ -242,15 +261,29 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
       S.ready = true;
       if (dev) console.info(`social warm: ready in ${Math.round(performance.now() - t0)} ms`);
     };
-    // from where the camera is, then from every view a feature will swing it to
-    cityWarm.run = async () => {
+    // from where the camera is, then from every view a feature will swing it to, one after the
+    // other: three.js keeps the state of one compile at a time, and two that overlap trip each other
+    const warmCity = async () => {
       await compile();
       await warmFromViews(camera as THREE.PerspectiveCamera, compile);
+      // what the street reflects (road/sheen.ts)
+      if (roadDeck()) await sheen.warm(gl, tier).catch((e: unknown) => process.env.NODE_ENV !== "production" && console.warn("street warm-up", e));
+      // and a few pictures of it out of sight, to start on the level this machine can carry
+      await startLevel(gl, (t) => {
+        if (roadDeck()) sheen.render(gl, camera as THREE.PerspectiveCamera, t);
+        city.draw(t);
+      }).catch((e: unknown) => process.env.NODE_ENV !== "production" && console.warn("test drive", e));
       if (!socialStage.ready && !socialStage.warmStarted) {
         socialStage.warmStarted = true;
         void warmSocial().catch((e) => process.env.NODE_ENV !== "production" && console.warn("social warm failed", e));
       }
     };
+    // asked again while it runs (React mounts twice in development): the same run answers both
+    let running: Promise<void> | null = null;
+    cityWarm.run = () =>
+      (running ??= warmCity().finally(() => {
+        running = null;
+      }));
     return () => {
       cityWarm.run = null;
     };
@@ -261,19 +294,19 @@ export function Effects({ loader: withLoader = true }: { loader?: boolean } = {}
   useEffect(() => () => loader.pipeline.dispose(), [loader]);
 
   useFrame(() => {
+    if (testDrive.on) return;
     // a shader warm-up still in flight (look/warm.ts) leaves its pass's target and extra
     // outputs bound between its steps; every frame starts from the canvas
     gl.setRenderTarget(null);
     gl.setMRT(null);
     const load = useLoad.getState();
     if (socialStage.active && (!withLoader || load.stage === "world")) {
-      if (tier === "low") gl.render(socialStage.scene, socialStage.camera);
+      if (plain(tier)) gl.render(socialStage.scene, socialStage.camera);
       else social.get().pipeline.render();
     } else if (!withLoader || load.stage === "world") {
-      if (tier === "low") gl.render(scene, camera);
-      else city.get(tier).pipeline.render();
+      city.draw(tier);
     } else if (load.sceneReady) {
-      if (tier === "low") gl.render(loaderStage.scene, loaderStage.camera);
+      if (plain(tier)) gl.render(loaderStage.scene, loaderStage.camera);
       else loader.pipeline.render();
     }
   }, 1);

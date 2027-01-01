@@ -5,6 +5,9 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { withMeshopt } from "../gltf";
+import { districtCenter } from "../ring/layout";
+import { roadDeck } from "../road/config";
+import { sheen } from "../road/sheen";
 import { useWorld } from "../store";
 import type { AntennaMaps } from "./antenna";
 import { COMMS } from "./config";
@@ -28,5 +31,7 @@ export function CommsUplink({ reducedMotion }: { reducedMotion: boolean }) {
     return () => uplink.dispose();
   }, [uplink]);
   useFrame((state, dt) => uplink.frame(dt, state.camera, useWorld.getState().mode === "pilot"), -2);
+  // the antenna and its desk on the street (road/sheen.ts)
+  useEffect(() => (roadDeck() ? sheen.city.follow(uplink.root, districtCenter(COMMS.district) + COMMS.ds) : undefined), [uplink]);
   return <primitive object={uplink.root} />;
 }

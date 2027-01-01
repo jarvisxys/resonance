@@ -83,7 +83,7 @@ export class DeskScreen {
       const p = uv();
       const T = this.run;
       // the glass: deep teal, lighter toward its foot, fine lines across it
-      const base = mix(c3(C.screen), c3("#0a3a4a"), p.y.oneMinus().pow(1.6)).mul(0.9);
+      const base = mix(c3(C.screen), c3("#0a3a4a"), p.y.oneMinus().max(0).pow(1.6)).mul(0.9);
       const scan = sin(p.y.mul(H * 1.05)).mul(0.05).add(0.95);
 
       // the words, rising apart into light as they go

@@ -15,6 +15,8 @@ import { KIT_LOOK, KIT_PLACED, KIT_SPIN, KIT_TYPES, type KitKey } from "./kit";
 import { LedScreen } from "./LedScreen";
 import { cometLightNode } from "../comet/light";
 import { KIT_STREAM, KitStreamer, farUrl, prepTexture, uvDensity } from "./stream";
+import { roadDeck } from "../road/config";
+import { hungKit, sheen } from "../road/sheen";
 
 // Draws the hand-placed kit buildings (kit.ts). Their light is baked in Blender, so the
 // body is an unlit material: baked light + albedo x the city's sky fill + decoded glow.
@@ -69,13 +71,14 @@ function KitModels() {
       KIT_PLACED.map((p) => {
         const m = frameAt(districtCenter(p.district) + p.ds, p.z, 0);
         if (p.flip) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-        return { key: p.key, matrix: m };
+        return { key: p.key, matrix: m, s: districtCenter(p.district) + p.ds };
       }),
     [],
   );
 
-  const { parts, streamer } = useMemo(() => {
+  const { parts, streamer, fars } = useMemo(() => {
     const byKey = new Map<KitKey, Part[]>();
+    const fars = new Map<KitKey, THREE.Texture[]>();
     const streamer = new KitStreamer();
     KEYS.forEach((k, i) => {
       const far = texes.slice(i * 3, i * 3 + 3).map(prepTexture);
@@ -99,6 +102,7 @@ function KitModels() {
         });
       });
       byKey.set(k, list);
+      fars.set(k, far);
       // what the streamer needs to pick each map's level: texel density, bounds, copies
       const box = new THREE.Box3();
       for (const part of list) {
@@ -109,7 +113,7 @@ function KitModels() {
       const copies = placed.filter((p) => p.key === k).map((p) => p.matrix);
       streamer.add([t[i].lit, t[i].emit, t[i].albedo], nodes, far, uvPerM, box, copies);
     });
-    return { parts: byKey, streamer };
+    return { parts: byKey, streamer, fars };
     // t is rebuilt each render from the fixed KEYS, so it is no real dependency
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltfs, texes, placed]);
@@ -118,6 +122,26 @@ function KitModels() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __kit: streamer });
   }, [streamer]);
+
+  // the same buildings once more, upside down under the floor, for the street to reflect
+  // (road/sheen.ts): copies of their own with their own materials, nothing here changes
+  useEffect(() => {
+    if (!roadDeck()) return;
+    const mats = new Map([...fars].map(([k, far]) => [k, hungKit(far)]));
+    const down = placed.flatMap((p) =>
+      parts.get(p.key)!.map((part) => {
+        const m = mats.get(p.key)!;
+        return sheen.city.hang(part.geo, part.order ? m.sign : m.body, p.matrix.clone().multiply(part.local), p.s, part.order);
+      }),
+    );
+    return () => {
+      down.forEach((f) => f());
+      for (const m of mats.values()) {
+        m.body.dispose();
+        m.sign.dispose();
+      }
+    };
+  }, [placed, parts, fars]);
 
   useEffect(() => {
     streamer.start();

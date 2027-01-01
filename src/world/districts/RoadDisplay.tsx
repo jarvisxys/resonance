@@ -12,6 +12,8 @@ import { view } from "../input";
 import { probe } from "../probe/physics";
 import { tangentAt, toWorld, upAt } from "../ring/geometry";
 import { districtCenter } from "../ring/layout";
+import { roadDeck } from "../road/config";
+import { streetSheen } from "../road/deck";
 import { LANDMARKS } from "./landmarks";
 import { useDistrict } from "./tracker";
 
@@ -32,6 +34,9 @@ const LEDS = vec2(Math.round(PANEL.across / PITCH), Math.round(PANEL.along / PIT
 const LIT = 1.7;
 const IDLE = 0.22;
 const OFF = 0.018;
+/** On the satin street (road/): how much of its reflection runs across the panel's glass, how rough the
+ *  glass is, and how much brighter the LEDs are to stand out as they did on the black road. */
+const GLASS = { sheen: 0.5, rough: 0.3, leds: 1.2 };
 /** Seconds for the name to wipe on. */
 const REVEAL_S = 1.6;
 const SEGMENTS = 11; // the panel follows the ring's curve
@@ -210,7 +215,8 @@ class RoadDirector {
     const shimmer = sin(fuv.y.mul(9).sub(time.mul(reducedMotion ? 0 : 1.4))).mul(0.12).add(0.94);
 
     const lit = text.mul(level).mul(LIT).mul(shimmer).add(scan.mul(1.4)).add(OFF);
-    this.material.colorNode = vec3(0.012, 0.013, 0.018).add(accent.mul(lit.mul(led)));
+    const picture = vec3(0.012, 0.013, 0.018).add(accent.mul(lit.mul(led)));
+    this.material.colorNode = roadDeck() ? picture.mul(GLASS.leds).add(streetSheen(GLASS.rough, GLASS.sheen)) : picture;
   }
 
   update(camera: THREE.Camera, dt: number) {

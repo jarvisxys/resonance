@@ -8,6 +8,8 @@ import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, atlasUV, loadCityTextures } from "./textures";
 import { texture } from "three/tsl";
 import { airClear } from "../look/atmosphere";
+import { roadDeck } from "../road/config";
+import { flipRound, hungMaterial, sheen } from "../road/sheen";
 
 // The whole city is ~6 draw calls: one merged mesh per facade style, plus holo and
 // screen sign meshes. Geometry is built once from the seeded layout.
@@ -153,6 +155,21 @@ export function City() {
     },
     [facadeGeos, holoGeo, screenGeo],
   );
+
+  // the banners' light on the street (road/sheen.ts)
+  useEffect(() => {
+    if (!roadDeck()) return;
+    const geo = flipRound(holoGeo);
+    const mat = hungMaterial(texture(tex.signs).rgb.mul(1.7) as unknown as THREE.Node<"vec3">, true, THREE.DoubleSide);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 2;
+    const down = sheen.city.keep(mesh);
+    return () => {
+      down();
+      geo.dispose();
+      mat.dispose();
+    };
+  }, [holoGeo, tex]);
 
   return (
     <group>

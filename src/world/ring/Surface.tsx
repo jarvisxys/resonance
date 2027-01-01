@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useMemo } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { colors } from "@/styles/tokens";
 import { CIRCUMFERENCE, HALF_WIDTH, STREET, WINDOW_EDGE, toWorld, upAt } from "./geometry";
@@ -11,6 +11,9 @@ import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./textures";
 import { getLayout } from "./layout";
 import { FLOOR_LOOK, makeFloorMaterial } from "../look/floor";
+import { ROAD, roadDeck } from "../road/config";
+import { makeDeck, prepDeck } from "../road/deck";
+import { RoadSheen } from "../road/RoadSheen";
 import { RING_WALL } from "./RingWall";
 import { SKIP_LAYER, mirrorOn, mirrorState } from "../look/mirror";
 import { useWorld } from "../store";
@@ -84,9 +87,9 @@ export function Surface() {
     return { floor, streetEdges, windowRail, wall };
   }, []);
 
-  // the wet street (look/floor.ts)
-  const floor = useMemo(() => makeFloorMaterial(tex, getLayout()), [tex]);
-  useEffect(() => () => floor.dispose(), [floor]);
+  // the first floor (look/floor.ts), kept to compare; the street is the satin deck now (road/)
+  const floor = useMemo(() => (roadDeck() ? null : makeFloorMaterial(tex, getLayout())), [tex]);
+  useEffect(() => () => floor?.dispose(), [floor]);
 
   // the mirror floor on the tiers that draw it (look/mirror.ts): its plane follows the camera
   const tier = useWorld((s) => s.tier);
@@ -102,7 +105,7 @@ export function Surface() {
     };
   }, [mirror]);
   useFrame((state) => {
-    if (mirror) floor.mirror.place(state.camera, tier);
+    if (mirror) floor?.mirror.place(state.camera, tier);
   });
 
   const mats = useMemo(
@@ -132,12 +135,25 @@ export function Surface() {
 
   return (
     <group>
-      <mesh geometry={geos.floor} material={mirror ? floor.mirrorMaterial : floor.material} />
+      {floor ? <mesh geometry={geos.floor} material={mirror ? floor.mirrorMaterial : floor.material} /> : <Deck geometry={geos.floor} />}
       {!RING_WALL.enabled && <mesh geometry={geos.wall} material={mats.wall} />}
       {[...geos.streetEdges, ...geos.windowRail].map((g, i) => (
         <mesh key={i} geometry={g} material={mats.cyanLine} />
       ))}
     </group>
+  );
+}
+
+/** The satin deck (road/), and the reflection drawn for it each frame. */
+function Deck({ geometry }: { geometry: THREE.BufferGeometry }) {
+  const [light, wear] = useLoader(THREE.TextureLoader, [ROAD.light.url, ROAD.light.wear]);
+  const material = useMemo(() => makeDeck(prepDeck(light, wear)), [light, wear]);
+  useEffect(() => () => material.dispose(), [material]);
+  return (
+    <>
+      <mesh geometry={geometry} material={material} />
+      <RoadSheen />
+    </>
   );
 }
 

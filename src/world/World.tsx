@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three/webgpu";
 import { Canvas, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
 import { colors } from "@/styles/tokens";
 import { CameraDirector } from "./CameraDirector";
 import { Districts } from "./districts/Districts";
@@ -45,21 +44,16 @@ import { CityAir } from "./look/CityAir";
 import { Space } from "./look/Space";
 import { cityWarm } from "./look/warm";
 import { Motes } from "./look/Motes";
+import { Quality, dprFor } from "./look/Quality";
 import { Comet } from "./comet/Comet";
 import { COMET_INTRO, useCinemaVeil } from "./comet/intro";
 import { RingShield } from "./ring/RingShield";
 import { RingWall } from "./ring/RingWall";
 import { Surface } from "./ring/Surface";
-import { TIERS, pinnedTier, useWorld, type Tier } from "./store";
+import { pinnedTier, useWorld } from "./store";
 import styles from "./world.module.css";
 
 markLoad("module");
-
-const dprFor = (tier: Tier) => {
-  const device = typeof window === "undefined" ? 1 : window.devicePixelRatio;
-  // Fill-rate is the limit on integrated GPUs, so even "high" stays below most laptop DPRs.
-  return tier === "high" ? Math.min(device, 1.25) : tier === "medium" ? 1 : 0.8;
-};
 
 type Compiles = {
   compileAsync?: (scene: unknown, camera: unknown) => Promise<void>;
@@ -96,7 +90,7 @@ function ReadySignal() {
 export default function World() {
   const reducedMotion = usePrefersReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
-  const { mode, tier, backend, setMode, setTier, setBackend } = useWorld();
+  const { mode, tier, backend, setMode, setBackend } = useWorld();
   const loaded = useLoad((s) => s.done);
   const veil = useCinemaVeil((s) => s.on);
   const viewingProjects = useFoundry((s) => s.focus);
@@ -126,11 +120,6 @@ export default function World() {
       if (useLoad.getState().done && useWorld.getState().mode === "intro") setMode("pilot");
     });
   }, [setMode]);
-
-  const step = (dir: 1 | -1) => {
-    const i = TIERS.indexOf(useWorld.getState().tier);
-    setTier(TIERS[Math.max(0, Math.min(TIERS.length - 1, i + dir))]);
-  };
 
   return (
     <div
@@ -163,7 +152,7 @@ export default function World() {
           }
         }}
       >
-        {!pinned && <PerformanceMonitor onDecline={() => step(-1)} onIncline={() => step(1)} flipflops={3} />}
+        {!pinned && <Quality />}
         <color attach="background" args={[colors.deepSpace]} />
         <CityAir />
         <Space />

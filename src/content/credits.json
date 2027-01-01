@@ -16,6 +16,7 @@
       "textures/comms/desk-lit.webp",
       "textures/comms/desk-albedo.webp",
       "textures/comms/ground.webp",
+      "textures/road/light.webp",
       "models/loader-assembly.glb",
       "models/loader-pod.glb",
       "models/loader-synth.glb",
@@ -506,6 +507,16 @@
     "licence": "CC0",
     "files": [
       "textures/portal/paving.webp"
+    ]
+  },
+  {
+    "asset": "Concrete Floor Worn 001 texture (the wear on the street's plates)",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+    "licence": "CC0",
+    "files": [
+      "textures/road/wear.webp"
     ]
   },
   {

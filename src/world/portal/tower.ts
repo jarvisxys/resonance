@@ -113,7 +113,9 @@ export class PortalBuild {
     frameAt(districtCenter(PORTAL.district) + PORTAL.ds, PORTAL.z, 0, this.group.matrix);
     this.group.matrixAutoUpdate = false;
     this.toModel.value.copy(this.group.matrix).invert();
-    this.pm = this.toModel.mul(vec4(positionWorld, 1)).xyz;
+    // (heights count from the floor either way, so its copy under the street is lit as it is: road/sheen.ts)
+    const pm = this.toModel.mul(vec4(positionWorld, 1)).xyz;
+    this.pm = vec3(pm.x, pm.y.abs(), pm.z) as unknown as THREE.Node<"vec3">;
     this.e = energyAt(this.pm.y);
     this.lit = this.light();
     const model = scene.clone(true);

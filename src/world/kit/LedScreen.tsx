@@ -7,6 +7,8 @@ import { districtCenter } from "../ring/layout";
 import { frameAt } from "../ring/geometry";
 import { usePrefersReducedMotion } from "../renderer";
 import { KIT_PLACED } from "./kit";
+import { roadDeck } from "../road/config";
+import { hungMaterial, sheen } from "../road/sheen";
 
 // The LED-skin tower's facade (Broadcast Spire, idea #31) playing a video in LED bars. A thin
 // shell just outside the baked skin of kit type Ca: the same rounded shaft, the clip laid over
@@ -242,6 +244,17 @@ export function LedScreen() {
     if (placement.flip) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
     return m;
   }, [placement]);
+
+  // the screen's light on the street (road/sheen.ts)
+  useEffect(() => {
+    if (!roadDeck() || !matrix || !mat || !placement) return;
+    const hung = hungMaterial(mat.colorNode as THREE.Node<"vec3">, false, THREE.DoubleSide);
+    const down = sheen.city.hang(geo, hung, matrix, districtCenter(placement.district) + placement.ds);
+    return () => {
+      down();
+      hung.dispose();
+    };
+  }, [geo, mat, matrix, placement]);
 
   if (!matrix || !mat) return null;
   return (

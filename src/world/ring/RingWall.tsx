@@ -10,6 +10,8 @@ import { withMeshopt } from "../gltf";
 import { makeMaterials } from "../kit/KitBuildings";
 import { KIT_LOOK } from "../kit/kit";
 import { KIT_STREAM, KitStreamer, farUrl, prepTexture, uvDensity } from "../kit/stream";
+import { roadDeck } from "../road/config";
+import { flipRound, hungKit, sheen } from "../road/sheen";
 import { CIRCUMFERENCE, RADIUS } from "./geometry";
 
 // The ring's structure (phase 3 step 2): the habitat wall on the +z side, the window frames
@@ -178,7 +180,8 @@ function RingModules() {
     return by;
   }, []);
 
-  const { pieces, streamer, glass } = useMemo(() => {
+  const { pieces, streamer, glass, fars } = useMemo(() => {
+    const fars = new Map<Variant, { far: THREE.Texture[]; look: typeof KIT_LOOK }>();
     const streamer = new KitStreamer();
     const glass = glassMaterial();
     const pieces = new Map<Variant, Piece[]>();
@@ -189,6 +192,7 @@ function RingModules() {
       const G = shell ? RING_WALL.shell : RING_WALL;
       const look = { ...KIT_LOOK, litGain: KIT_LOOK.litGain * G.litGain, glowGain: KIT_LOOK.glowGain * G.glowGain };
       const { body, sign, nodes } = makeMaterials(far[0], far[1], far[2], look);
+      fars.set(v, { far, look });
       const list: Piece[] = [];
       const add = (scene: THREE.Object3D, mat: (m: THREE.Mesh) => [THREE.Material, number]) => {
         scene.updateMatrixWorld(true);
@@ -207,7 +211,7 @@ function RingModules() {
       for (const p of baked) box.union(p.geo.boundingBox!);
       streamer.add(f[i].maps, nodes, far, uvDensity(baked, KIT_STREAM.densityQuantile), box, turns.get(v)!);
     });
-    return { pieces, streamer, glass };
+    return { pieces, streamer, glass, fars };
     // f is rebuilt each render from the fixed VARIANTS, so it is no real dependency
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltfs, texes, turns]);
@@ -234,6 +238,38 @@ function RingModules() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __ring: streamer });
   }, [streamer]);
+
+  // the window side's rail and posts once more under the floor, for the street to reflect
+  // (road/sheen.ts); the habitat wall stands too far behind the city to matter
+  useEffect(() => {
+    if (!roadDeck()) return;
+    const down: (() => void)[] = [];
+    for (const v of pieces.keys()) {
+      if (v[0] !== "w") continue;
+      const { far, look } = fars.get(v)!;
+      const m = hungKit(far, look, THREE.DoubleSide);
+      const mats = turns.get(v)!;
+      for (const p of pieces.get(v)!) {
+        if (p.order === 1) continue; // glass
+        const geo = flipRound(p.geo);
+        const im = new THREE.InstancedMesh(geo, p.order === 2 ? m.sign : m.body, mats.length);
+        mats.forEach((t, j) => im.setMatrixAt(j, t));
+        im.renderOrder = p.order;
+        im.computeBoundingSphere();
+        const off = sheen.city.keep(im);
+        down.push(() => {
+          off();
+          geo.dispose();
+          im.dispose();
+        });
+      }
+      down.push(() => {
+        m.body.dispose();
+        m.sign.dispose();
+      });
+    }
+    return () => down.forEach((f) => f());
+  }, [pieces, turns, fars]);
   useEffect(() => {
     streamer.start();
     return () => {
