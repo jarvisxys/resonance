@@ -9,4 +9,6 @@ export const probeAway = {
   /** a flat local frame: world = frame · (s − s0, h, z); null = on the ring */
   frame: null as THREE.Matrix4 | null,
   s0: 0,
+  /** a scene is showing her: she never turns see-through for the camera */
+  posed: false,
 };

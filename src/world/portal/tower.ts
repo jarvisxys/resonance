@@ -53,7 +53,7 @@ const col = (hex: string) => {
 };
 
 /** a bump from any height value, by its screen-space slopes (no UVs needed) */
-function bump(height: F, strength: number) {
+export function bump(height: F, strength: number | F) {
   const sx = dFdx(positionView).normalize();
   const sy = dFdy(positionView).normalize();
   const n = normalView;

@@ -20,6 +20,9 @@ import { AssemblyPrompt } from "./hud/AssemblyPrompt";
 import { FoundryHud } from "./hud/FoundryHud";
 import { FoundryScreen } from "./foundry/FoundryScreen";
 import { useFoundry } from "./foundry/state";
+import { CommsUplink } from "./comms/CommsUplink";
+import { useComms } from "./comms/state";
+import { CommsHud } from "./hud/CommsHud";
 import { TowerModels } from "./towers/TowerModels";
 import { TetherRide } from "./elevator/TetherRide";
 import { ElevatorHud } from "./hud/ElevatorHud";
@@ -96,7 +99,9 @@ export default function World() {
   const { mode, tier, backend, setMode, setTier, setBackend } = useWorld();
   const loaded = useLoad((s) => s.done);
   const veil = useCinemaVeil((s) => s.on);
-  const viewing = useFoundry((s) => s.focus);
+  const viewingProjects = useFoundry((s) => s.focus);
+  const writing = useComms((s) => s.focus);
+  const viewing = viewingProjects || writing;
   const [pinned] = useState(pinnedTier);
 
   // WebGL2 is forced by ?gl=webgl2 (to check the fallback on any machine) or after
@@ -188,6 +193,9 @@ export default function World() {
           <PortalTower reducedMotion={reducedMotion} />
         </Suspense>
         <Suspense fallback={null}>
+          <CommsUplink reducedMotion={reducedMotion} />
+        </Suspense>
+        <Suspense fallback={null}>
           <TowerModels reducedMotion={reducedMotion} />
           <TetherRide reducedMotion={reducedMotion} />
         </Suspense>
@@ -231,6 +239,7 @@ export default function World() {
               </>
             )}
             <FoundryHud />
+            <CommsHud />
             <ElevatorHud aboard={false} />
             <PortalHud />
           </>

@@ -29,6 +29,7 @@ import {
   vec3,
 } from "three/tsl";
 import { STRIKES, STRIKE_LOOK } from "../comet/strike";
+import { answerLight, globe, spinGlobe } from "./earth";
 
 // Space beyond the ring's open side (phase 3): the reason the city is in orbit.
 //   sky    one dome that rides with the camera, drawn on the GPU: three layers of stars
@@ -176,7 +177,7 @@ function earthMaterial(day: THREE.Texture, data: THREE.Texture, ready: THREE.Uni
     const fres = pow(float(1).sub(max(dot(n, V), 0)), 3.5);
     const rim = c3(E.rim).mul(fres).mul(smoothstep(-0.45, 0.5, ndl).mul(0.9).add(0.1)).mul(1.4);
     const shine = dayC.mul(c3("#7f9ccc")).mul(night).mul(E.earthshine);
-    return dayPart.add(lights).add(shine).add(rim).add(strikeLight(cloud));
+    return dayPart.add(lights).add(shine).add(rim).add(strikeLight(cloud)).add(answerLight(cloud, dayC, city));
   })();
   m.opacityNode = ready;
   return m;
@@ -245,7 +246,8 @@ export function Space() {
     if (dome.current) dome.current.position.copy(state.camera.position);
     const r = fade.current.ready;
     if (r.value > 0 && r.value < 1) r.value = Math.min(1, r.value + dt / 2.5);
-    if (earth.current) earth.current.rotation.y += SPACE.earth.spin * Math.min(dt, 0.1);
+    globe.mesh = earth.current;
+    spinGlobe(SPACE.earth.spin, Math.min(dt, 0.1));
   });
 
   const E = SPACE.earth;

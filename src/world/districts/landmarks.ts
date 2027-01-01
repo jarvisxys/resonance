@@ -1,5 +1,5 @@
 import { colors } from "@/styles/tokens";
-import { box, cyl, dish, sphere, torus, type Landmark, type Part, type Spinner } from "./parts";
+import { box, cyl, sphere, torus, type Landmark, type Part, type Spinner } from "./parts";
 
 // Block-out landmarks, one per district, in ring order (src/content/districts.ts).
 // Local frame: ds along the ring from the district centre, z across (+z = tall side,
@@ -10,24 +10,6 @@ import { box, cyl, dish, sphere, torus, type Landmark, type Part, type Spinner }
 
 const TAU = Math.PI * 2;
 const range = (n: number, f: (i: number) => Part | Part[]) => Array.from({ length: n }, (_, i) => f(i)).flat();
-
-/** Dish facing `tilt` radians above the -z horizon (toward space), with rim light, feed and optional beam. */
-function aimedDish(ds: number, z: number, h: number, r: number, depth: number, tilt: number, beam = 0): Part[] {
-  const rotX = -(Math.PI / 2 - tilt); // +Y (dish axis) -> up and toward -z
-  const dir = [0, -Math.cos(tilt), Math.sin(tilt)] as const; // (s, z, h)
-  const along = (d: number): [number, number, number] => [ds + dir[0] * d, z + dir[1] * d, h + dir[2] * d];
-  const focus = (r * r) / (4 * depth);
-  const parts: Part[] = [
-    cyl([ds, z, 0], 1, h - 1.5, "dark"),
-    box([ds, z, h - 2], 3.2, 1.2, 2.2, "dark"),
-    dish([ds, z, h], r, depth, "ceramic", { rot: [rotX, 0, 0] }),
-    torus(along(depth), r, 0.09, "glow", { rot: [rotX, 0, 0] }),
-    cyl(along(0), 0.22, focus, "dark", { rot: [rotX, 0, 0], seg: 8 }),
-    sphere(along(focus), 0.55, "glow", { power: 1.3 }),
-  ];
-  if (beam) parts.push(cyl(along(focus), 0.35, beam, "holo", { rot: [rotX, 0, 0], open: true, power: 2.2, seg: 16 }));
-  return parts;
-}
 
 // ---------------------------------------------------------------- 0 Docking Hub: hero
 
@@ -273,19 +255,23 @@ const resonanceCore: Landmark = {
 
 // ---------------------------------------------------------------- 9 Comms Array: contact
 
+/** hidden colliders filling a circle (a solid cylinder counts as a square smaller than itself) */
+const roundSolid = (ds: number, z: number, r: number, h: number) =>
+  range(7, (i) => {
+    const a = ((i + 1) / 8) * (Math.PI / 2);
+    return box([ds, z, 0], 2 * r * Math.cos(a), 2 * r * Math.sin(a), h, "dark", { hidden: true, solid: true });
+  });
+
 const commsArray: Landmark = {
   accent: colors.ionCyan,
   parts: [
-    ...aimedDish(-17, -33, 11, 6, 1.8, 0.45),
-    ...aimedDish(0, -34, 14, 8.5, 2.6, 0.55, 420),
-    ...aimedDish(17, -33, 11, 6, 1.8, 0.45),
-    // the terminal where you write your message
-    cyl([0, -14, 0], 3, 0.3, "ceramic", { seg: 48 }),
-    torus([0, -14, 0.3], 3.03, 0.06, "glow"),
-    box([0, -14, 0.3], 1.3, 0.6, 1.2, "dark", { solid: false }),
-    box([0, -13.68, 0.9], 1.1, 0.04, 0.5, "glow", { power: 0.5 }),
+    // the Uplink, a crafted model (comms/, the contact desk): the colliders of its plinth, the desk
+    // and the sign
+    ...roundSolid(0, -38, 9.9, 7),
+    box([0, -19.1, 0], 3.3, 1.5, 1.4, "dark", { hidden: true, solid: true }),
+    box([-9.6, -20.2, 0], 17.4, 1.3, 3.4, "dark", { hidden: true, solid: true }),
   ],
-  clear: [{ ds: [-26, 26], z: [-46, -22] }],
+  clear: [{ ds: [-26, 26], z: [-58, -12] }],
 };
 
 export const LANDMARKS: Landmark[] = [

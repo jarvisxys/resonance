@@ -146,6 +146,7 @@ export function Probe({ reducedMotion }: { reducedMotion: boolean }) {
       const d = tmp.to.copy(pos).addScaledVector(u, CENTRE).distanceTo(state.camera.position);
       target = d < GHOST_AT.near[1] ? 1 : 0;
     }
+    if (probeAway.posed) target = 0;
     gx.amount += (target - gx.amount) * Math.min(1, dt * GHOST_AT.rate);
     if (gx.amount < 0.002) gx.amount = 0;
     gx.ghost.amount.value = gx.amount;

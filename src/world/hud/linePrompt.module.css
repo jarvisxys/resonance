@@ -92,6 +92,29 @@
   }
 }
 
+/* a phone: beside the ring map, not under it (the map's box would take the tap) */
+@media (max-width: 600px) {
+  .wrap {
+    left: 16px;
+    right: 152px;
+    z-index: 4;
+    justify-items: start;
+    transform: none;
+    animation-name: rise-phone;
+  }
+  .prompt {
+    text-align: left;
+    line-height: 1.35;
+  }
+}
+
+@keyframes rise-phone {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wrap {
     animation: none;

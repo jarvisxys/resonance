@@ -1,0 +1,26 @@
+/* The message desk's card: as the Foundry's, and it steps aside while the message flies. */
+
+.card {
+  transition:
+    opacity 0.45s ease,
+    translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card[data-away] {
+  opacity: 0;
+  translate: 40px 0;
+  pointer-events: none;
+}
+
+/* a phone: the whole form in view, Send included */
+@media (max-width: 600px) and (orientation: portrait) {
+  .card.card {
+    max-height: 60vh;
+    padding-block: 14px;
+  }
+
+  .card.card textarea {
+    height: 64px;
+    min-height: 64px;
+  }
+}

@@ -14,6 +14,7 @@ import {
   tracks,
 } from "@/content";
 import { signatureBot } from "@/content/probe";
+import { ContactForm } from "@/contact/ContactForm";
 import styles from "./lite.module.css";
 
 export const metadata: Metadata = {
@@ -226,8 +227,9 @@ export default function Lite() {
 
         <Section n={9} id="contact" title="Contact" district="Comms Array">
           <p>
-            Email <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            Email <a href={`mailto:${profile.email}`}>{profile.email}</a>, or write here.
           </p>
+          <ContactForm skin="paper" />
         </Section>
       </main>
 
