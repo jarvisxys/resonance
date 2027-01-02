@@ -9,7 +9,8 @@ import { PROBE_RADIUS } from "./physics";
 // Places are flat: x along the ring from `s0`, z across it.
 
 export type Spot = { x: number; z: number };
-type Box = { x0: number; x1: number; z0: number; z1: number };
+/** something solid, on the same flat plan */
+export type Box = { x0: number; x1: number; z0: number; z1: number };
 
 export const ROUTE = {
   /** room she keeps from anything solid, over her own radius (m); how far round the place to look (m) */
@@ -30,14 +31,15 @@ export const ROUTE = {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** the solid boxes near a place, each grown by the room she needs */
-function solids(s0: number): Box[] {
+/** the solid boxes near a place (and any `more`), each grown by the room she needs */
+function solids(s0: number, more: Box[] = []): Box[] {
   const r = PROBE_RADIUS + ROUTE.margin;
-  return nearbyBuildings(s0).flatMap((b) => {
+  const near = nearbyBuildings(s0).flatMap((b) => {
     const x = deltaS(s0, b.s);
     if (Math.abs(x) > ROUTE.reach + b.ls / 2) return [];
-    return [{ x0: x - b.ls / 2 - r, x1: x + b.ls / 2 + r, z0: b.z - b.lz / 2 - r, z1: b.z + b.lz / 2 + r }];
+    return [{ x0: x - b.ls / 2, x1: x + b.ls / 2, z0: b.z - b.lz / 2, z1: b.z + b.lz / 2 }];
   });
+  return [...near, ...more].map((b) => ({ x0: b.x0 - r, x1: b.x1 + r, z0: b.z0 - r, z1: b.z1 + r }));
 }
 
 const inside = (p: Spot, b: Box, e = 1e-3) => p.x > b.x0 + e && p.x < b.x1 - e && p.z > b.z0 + e && p.z < b.z1 - e;
@@ -168,9 +170,9 @@ export class Route {
   private t: number[] = [0];
 
   /** from a place, round what is solid, to `via`, then straight on to `end` (which may be closer to
-   *  something solid than she would pass it) */
-  constructor(s0: number, from: Spot, via: Spot, end: Spot) {
-    const boxes = solids(s0);
+   *  something solid than she would pass it). `solid`: what else stands there; `top`: another top speed */
+  constructor(s0: number, from: Spot, via: Spot, end: Spot, { solid, top = ROUTE.top }: { solid?: Box[]; top?: number } = {}) {
+    const boxes = solids(s0, solid);
     const start = clear(from, boxes);
     const line = [from, ...corners(start, via, boxes), end].filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.z - a[i - 1].z) > 0.02);
     if (line.length < 2) line.push({ x: end.x, z: end.z - 0.001 });
@@ -185,7 +187,7 @@ export class Route {
       const a = Math.max(0, i - 4);
       const b = Math.min(n - 2, i + 3);
       const bend = Math.abs(wrap(this.way(b) - this.way(a))) / Math.max(0.05, this.run[b] - this.run[a]);
-      return Math.min(R.top, Math.sqrt(R.side / Math.max(bend, 1e-3)));
+      return Math.min(top, Math.sqrt(R.side / Math.max(bend, 1e-3)));
     }));
     v[0] = v[n - 1] = R.least;
     for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * R.pull * (this.run[i] - this.run[i - 1])));

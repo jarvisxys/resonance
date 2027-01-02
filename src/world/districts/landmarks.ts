@@ -105,39 +105,12 @@ const foundryBays: Landmark = {
 };
 
 // ---------------------------------------------------------------- 4 Assembly District: robotics
+// The grey hall, crane and conveyor are gone: the district's landmark is the giant hand on the window
+// side, the way down to the Robotics Lab (src/world/assembly/hand).
 
 const assemblyDistrict: Landmark = {
   accent: colors.sodiumAmber,
-  parts: [
-    // the night-shift hall with a sawtooth roof
-    box([0, 21, 0], 40, 1, 14, "dark"),
-    box([-20, 16, 0], 1, 10, 14, "dark"),
-    box([20, 16, 0], 1, 10, 14, "dark"),
-    ...range(6, (i) => box([-20 + i * 8, 11.6, 0], 0.8, 0.8, 14, "dark")),
-    ...range(5, (i) => {
-      const x = -16 + i * 8;
-      return [
-        box([x, 16, 14], 8.4, 10.6, 0.5, "dark", { rot: [0, 0, 0.32] }),
-        box([x + 3.7, 16, 13.2], 0.15, 10, 2.6, "glow", { power: 0.8 }),
-      ];
-    }),
-    // gantry crane over the boulevard, a chassis hanging from it
-    ...[-12, 12].flatMap((x) => [box([x, -10, 0], 1, 1, 17, "dark"), box([x, 10, 0], 1, 1, 17, "dark")]),
-    box([0, -10, 17], 26, 1, 1.2, "dark"),
-    box([0, 10, 17], 26, 1, 1.2, "dark"),
-    box([2, 0, 17.1], 1.4, 21, 1.2, "ceramic"),
-    cyl([2, 0, 11], 0.05, 6.1, "dark", { seg: 6 }),
-    box([2, 0, 8.6], 3, 2, 2.4, "ceramic", { rot: [0, 0.4, 0] }),
-    ...[-6, 6].flatMap((x) => [
-      box([x, -10, 16.7], 1.8, 0.7, 0.25, "glow", { power: 1.2 }),
-      box([x, 10, 16.7], 1.8, 0.7, 0.25, "glow", { power: 1.2 }),
-    ]),
-    // conveyor carrying the robots in date order
-    box([0, -15, 0], 44, 2.4, 1, "dark"),
-    box([0, -13.76, 1], 44, 0.08, 0.06, "glow"),
-    box([0, -16.24, 1], 44, 0.08, 0.06, "glow"),
-    ...range(5, (i) => box([-16 + i * 8, -15, 1], 1.5, 1.5, 1.3, "ceramic", { solid: false })),
-  ],
+  parts: [],
 };
 
 // ---------------------------------------------------------------- 5 Archive Vault: achievements

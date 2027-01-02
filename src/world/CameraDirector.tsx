@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, toWorld, upAt, wrapS } from "./ring/geometry";
 import { nearbyBuildings } from "./ring/layout";
+import { handBlocks } from "./assembly/hand/ground";
 import { travelView } from "./districts/travel";
 import { resetRideCam, ridePose, rideCamActive } from "./maglev/rideCam";
 import { aboardTrain, cabinCamera, cabinRoom, lineBlocksCamera } from "./maglev/decks";
@@ -17,7 +18,7 @@ import { probe } from "./probe/physics";
 import { input, view } from "./input";
 import { useLoad } from "./load";
 import { useWorld } from "./store";
-import { viewFocus } from "./focus";
+import { tallView, viewFocus } from "./focus";
 
 // Arrival: the shot opens on the Probe's face as it powers on, then swings around
 // it and pulls back until it looks across the street at the Docking Hub's hologram
@@ -32,9 +33,17 @@ const HFOV = THREE.MathUtils.degToRad(BASE_FOV);
 const HEAD = 0.34; // face height above the Probe's origin
 
 const PITCH = { min: -0.62, max: 1.2, rest: 0.2 };
+/** What the pilot camera aims at: this far ahead of the Probe and above its head, and how far a look up
+ *  (negative pitch) lifts that (m per rad) */
+const AHEAD = 1.6;
+const AIM_UP = 0.45;
+const LIFT = 30;
 const DIST = { min: 1.0, max: 14, rest: 4.4 }; // zoomed right in, Lyra ghosts away (bot/ghost.ts)
 /** During a Take-me-to flight the camera pulls back and up, and swings in behind. */
 const TRAVEL = { dist: 9, pitch: 0.32, follow: 3 };
+/** Near something tall (focus.ts tallView) the gaze lifts until its top is this far inside the picture
+ *  (rad), but never higher than `most`, and the camera stands a little further back. */
+const TALL = { inside: 0.06, most: 0.3, dist: 1.6, follow: 1.3, idle: 1.2 };
 /** Aboard a Loop line train: unless the visitor is steering, the camera swings to look down the car. */
 const CABIN_VIEW = { follow: 1.6, idle: 1.5, pitch: 0.16, room: 3.2 };
 
@@ -49,6 +58,7 @@ const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function blocked(s: number, z: number, h: number) {
   if (z > HALF_WIDTH - 0.6 || z < WINDOW_EDGE - 0.5) return true;
   if (lineBlocksCamera(s, z, h)) return true; // inside a train car, or a Loop line platform
+  if (handBlocks(s, z, h)) return true; // the giant hand, its console and letters
   for (const b of nearbyBuildings(s)) {
     if (h > b.h + 0.3) continue;
     if (Math.abs(deltaS(b.s, s)) < b.ls / 2 + 0.35 && Math.abs(z - b.z) < b.lz / 2 + 0.35) return true;
@@ -105,15 +115,15 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     const c = cam.current;
     const camera = state.camera as THREE.PerspectiveCamera;
 
-    // flying the FPV drone (drone/DroneFlight.tsx), riding the tether (elevator/elevator.ts) or
-    // watching the portal summoned (portal/summon.ts): they own the camera. Keep the hand-over
-    // state so the pilot camera eases back in from wherever they left it.
-    if (mode === "drone" || mode === "elevator" || mode === "portal") {
+    // flying the FPV drone (drone/DroneFlight.tsx), riding the tether (elevator/elevator.ts), watching
+    // the portal summoned (portal/summon.ts) or carried by the giant hand (assembly/hand/ride.ts): they
+    // own the camera. Keep the hand-over state so the pilot camera eases back in from wherever they left it.
+    if (mode === "drone" || mode === "elevator" || mode === "portal" || mode === "hand") {
       camera.getWorldDirection(from).multiplyScalar(6).add(camera.position);
       tmp.fromPos.copy(camera.position);
       tmp.lastLook.copy(from);
       c.handoff = 0;
-      if (mode === "elevator" || mode === "portal") {
+      if (mode !== "drone") {
         // the ride hands back with the camera behind her, at the usual distance
         c.yaw = c.yawS = probe.yaw;
         c.pitch = c.pitchS = PITCH.rest;
@@ -265,13 +275,23 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     c.dist = clamp(c.dist * Math.exp(input.zoom * 0.0012), DIST.min, DIST.max);
     input.lookDX = input.lookDY = input.zoom = 0;
 
-    // drift back behind the Probe while it moves, unless the visitor is steering the camera
+    // near something tall: the pitch that puts its top just inside the picture (looking up lifts the aim, below)
     const idleLook = (performance.now() - input.lastLook) / 1000;
+    let rest = PITCH.rest;
+    if (tallView.k > 0) {
+      const up = clamp(tallView.top + TALL.inside - THREE.MathUtils.degToRad(vfov / 2), 0, TALL.most);
+      const reach = c.distS + TALL.dist;
+      const pitch = -(Math.tan(up) * (reach + AHEAD) - AIM_UP) / (LIFT + reach);
+      rest += (Math.min(rest, pitch) - rest) * tallView.k;
+      if (idleLook > TALL.idle) c.pitch += (rest - c.pitch) * (1 - Math.exp(-TALL.follow * tallView.k * dt));
+    }
+
+    // drift back behind the Probe while it moves, unless the visitor is steering the camera
     if (idleLook > 1.5 && probe.speed > 2) {
       const diff = wrapAngle(probe.yaw - c.yaw);
       const k = 1 - Math.exp(-1.2 * dt * Math.min(1, probe.speed / 11));
       if (Math.abs(diff) < 2) c.yaw += diff * k;
-      c.pitch += (PITCH.rest - c.pitch) * (1 - Math.exp(-0.5 * dt));
+      c.pitch += (rest - c.pitch) * (1 - Math.exp(-0.5 * dt));
     }
 
     // aboard a train: settle behind her along the car (the cabin is long, not wide), so she
@@ -309,7 +329,7 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     view.yaw = c.yawS;
 
     // ---- pull in when a building is in the way ----
-    const dist = c.distS + travelView.k * TRAVEL.dist;
+    const dist = c.distS + travelView.k * TRAVEL.dist + tallView.k * TALL.dist;
     const pitch = c.pitchS + travelView.k * TRAVEL.pitch;
     const horizFull = dist * Math.cos(pitch);
     const offS = -Math.cos(c.yawS) * horizFull;
@@ -337,10 +357,10 @@ export function CameraDirector({ reducedMotion }: { reducedMotion: boolean }) {
     toWorld(camS, camZ, camH, pos);
 
     // looking up (negative pitch) lifts the aim far up the curve, toward the far side
-    const lift = Math.max(0, -c.pitchS) * 30;
-    const aheadS = Math.cos(c.yawS) * 1.6;
-    const aheadZ = Math.sin(c.yawS) * 1.6;
-    toWorld(probe.s + aheadS, probe.z + aheadZ, headH + 0.45 + lift, look);
+    const lift = Math.max(0, -c.pitchS) * LIFT;
+    const aheadS = Math.cos(c.yawS) * AHEAD;
+    const aheadZ = Math.sin(c.yawS) * AHEAD;
+    toWorld(probe.s + aheadS, probe.z + aheadZ, headH + AIM_UP + lift, look);
 
     if (c.handoff < 1) {
       c.handoff = Math.min(1, c.handoff + dt / 1.3);

@@ -534,5 +534,19 @@
     "url": "https://fontawesome.com/license/free",
     "licence": "CC-BY-4.0",
     "files": []
+  },
+  {
+    "asset": "The giant robot hand of the Assembly District with its hatch, console and the ROBOTICS LAB letters, modelled and lit in Blender for this site, its grain, its light on the deck and the picture of the ring its metal mirrors. Lettered in OFL fonts from Google Fonts: Rajdhani and Mr Dafoe (the signature)",
+    "author": "Aditya Singh",
+    "source": "Own work",
+    "url": "",
+    "licence": "Own",
+    "files": [
+      "models/giant-hand.glb",
+      "textures/hand/words.webp",
+      "textures/hand/street.webp",
+      "textures/hand/grain.webp",
+      "textures/hand/mirror.webp"
+    ]
   }
 ]

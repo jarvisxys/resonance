@@ -15,3 +15,14 @@ export const viewFocus = {
   /** seconds to glide in or out */
   glide: 1.1,
 };
+
+/**
+ * Something tall close by asks the pilot camera to lift its gaze so its top stays in the picture (the giant
+ * hand as it waves). Whoever it is sets both every frame; the visitor's own drag always wins.
+ */
+export const tallView = {
+  /** how much it asks, 0..1 */
+  k: 0,
+  /** how high its top stands above the eye line (rad) */
+  top: 0,
+};

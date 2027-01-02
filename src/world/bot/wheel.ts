@@ -18,6 +18,8 @@ const SAG = 0.02; // suspension sag at rest
 const TOP = AXLE_DROP + WHEEL_R + SAG; // origin height with the fork fully extended
 /** Origin height when standing still. */
 export const REST = TOP - SAG;
+/** how far she reaches round her axle, for collisions (m) */
+export const BODY_R = 0.42;
 
 const L = 0.55; // pendulum length: axle to the centre of mass
 const WALK = 9;

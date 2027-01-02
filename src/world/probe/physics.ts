@@ -2,18 +2,19 @@ import type * as THREE from "three/webgpu";
 import { HALF_WIDTH, WINDOW_EDGE, deltaS, wrapS } from "../ring/geometry";
 import { nearbyBuildings } from "../ring/layout";
 import { makeDrive, pushEvent } from "../bot/drive";
-import { REST, WheelBody, type Collider, type Ground } from "../bot/wheel";
+import { BODY_R, REST, WheelBody, type Collider, type Ground } from "../bot/wheel";
 import { input, view } from "../input";
 import { collideLine, groundAt } from "../maglev/decks";
 import { collidePortal, portalGround } from "../portal/ground";
+import { collideHand, handGround } from "../assembly/hand/ground";
 
 // The world's Probe: a self-balancing wheel body (bot/wheel.ts) on the unrolled ring, with
 // 2D box collisions against the buildings and the street edges, and raised ground: the Loop
 // line's platforms and train floors (maglev/decks.ts), the portal tower's landing, ramp and steps
-// (portal/ground.ts).
+// (portal/ground.ts), the giant hand's boarding deck (assembly/hand/ground.ts).
 
 export { REST };
-export const PROBE_RADIUS = 0.42;
+export const PROBE_RADIUS = BODY_R;
 
 /** What the Probe's body and face react to (see bot/drive.ts). */
 export const probeDrive = makeDrive();
@@ -70,13 +71,19 @@ const collide: Collider = (b) => {
     nx += portal.nx;
     nz += portal.nz;
   }
+  // the giant hand's rail, console and letters (assembly/hand/ground.ts)
+  const hand = collideHand(b);
+  if (hand) {
+    nx += hand.nx;
+    nz += hand.nz;
+  }
   if (!nx && !nz) return null;
   const l = Math.hypot(nx, nz);
   return { nx: nx / l, nz: nz / l };
 };
 
 /** everything that raises the ground under her */
-export const groundAll: Ground = (b) => Math.max(groundAt(b), portalGround(b));
+export const groundAll: Ground = (b) => Math.max(groundAt(b), portalGround(b), handGround(b));
 
 export function stepProbe(dt: number) {
   probe.step(

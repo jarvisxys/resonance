@@ -9,7 +9,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { floorCut } from "../maglev/structure";
 import { MeshBuilder } from "./meshBuilder";
 import { FACADE_TILE_H, FACADE_TILE_W, FLOOR_TILE, loadCityTextures } from "./textures";
-import { getLayout } from "./layout";
+import { districtCenter, getLayout } from "./layout";
+import { HAND } from "../assembly/hand/config";
 import { FLOOR_LOOK, makeFloorMaterial } from "../look/floor";
 import { ROAD, roadDeck } from "../road/config";
 import { makeDeck, prepDeck } from "../road/deck";
@@ -47,6 +48,46 @@ function band(
   return mb.build();
 }
 
+/** The main floor from z = a to z = b, open where the giant hand stands in its hatch (assembly/hand): an
+ *  octagon whose edge lies under the hatch's steel frame. Every strip has the same seams along the ring,
+ *  so nothing gapes between them. */
+function floorRound(a: number, b: number, uvOf: (s: number, z: number) => [number, number]) {
+  const O = HAND.opening;
+  const c = districtCenter(HAND.district) + HAND.ds;
+  // the opening in ring coordinates (the model's x runs the other way), a little larger than its frame's inside
+  const s = [c - O.x[1] - O.under, c - O.x[0] + O.under];
+  const z = [HAND.z + O.y[0] - O.under, HAND.z + O.y[1] + O.under];
+  const cut = O.corner;
+  const at = Array.from({ length: SEGMENTS + 1 }, (_, i) => (i * CIRCUMFERENCE) / SEGMENTS);
+  const seams = [...at, s[0], s[0] + cut, s[1] - cut, s[1]].sort((p, q) => p - q);
+  const mb = new MeshBuilder();
+  const quad = (s0: number, s1: number, z0: number, z1: number) =>
+    mb.quad(toWorld(s0, z0, 0), toWorld(s1, z0, 0), toWorld(s1, z1, 0), toWorld(s0, z1, 0), upAt((s0 + s1) / 2), [
+      ...uvOf(s0, z0), ...uvOf(s1, z0), ...uvOf(s1, z1), ...uvOf(s0, z1),
+    ]);
+  for (let i = 1; i < seams.length; i++) {
+    const [s0, s1] = [seams[i - 1], seams[i]];
+    if (s1 - s0 < 1e-6) continue;
+    quad(s0, s1, a, z[1]);
+    quad(s0, s1, z[0], b);
+    if (s1 <= s[0] + 1e-6 || s0 >= s[1] - 1e-6) quad(s0, s1, z[1], z[0]);
+    else {
+      // beside the opening's cut corners
+      const k0 = cut - Math.min(cut, s0 - s[0], s[1] - s0);
+      const k1 = cut - Math.min(cut, s1 - s[0], s[1] - s1);
+      if (k0 > 1e-6 || k1 > 1e-6)
+        for (const [e, d] of [[z[1], -1], [z[0], 1]]) {
+          const [p0, p1] = d < 0 ? [e, e + d * k0] : [e + d * k0, e];
+          const [q0, q1] = d < 0 ? [e, e + d * k1] : [e + d * k1, e];
+          mb.quad(toWorld(s0, p0, 0), toWorld(s1, q0, 0), toWorld(s1, q1, 0), toWorld(s0, p1, 0), upAt((s0 + s1) / 2), [
+            ...uvOf(s0, p0), ...uvOf(s1, q0), ...uvOf(s1, q1), ...uvOf(s0, p1),
+          ]);
+        }
+    }
+  }
+  return mb.build();
+}
+
 const across = new THREE.Vector3(0, 0, 1);
 
 export function Surface() {
@@ -60,7 +101,7 @@ export function Surface() {
     const floorUv = (zA: number, zB: number) => (s: number, e: 0 | 1): [number, number] => [s / FLOOR_TILE, (e ? zB : zA) / FLOOR_TILE];
     const up = (s: number) => upAt(s);
     const floorEnd = cut ? cut.halls[0].z : WINDOW_EDGE;
-    const pieces = [band({ z: HALF_WIDTH, h: 0 }, { z: floorEnd, h: 0 }, floorUv(HALF_WIDTH, floorEnd), up)];
+    const pieces = [floorRound(HALF_WIDTH, floorEnd, (s, z) => [s / FLOOR_TILE, z / FLOOR_TILE])];
     if (cut) {
       let at = 0;
       const gaps = [...cut.halls.map((x) => x.span), [CIRCUMFERENCE, CIRCUMFERENCE] as const];

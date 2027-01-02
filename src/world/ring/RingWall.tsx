@@ -106,13 +106,67 @@ function variantsOf(i: number, win: typeof RING_WALL.window): Variant[] {
 }
 
 /**
+ * The hull is a closed box under the floor. Its lid is left out between two lines across the ring, where the
+ * floor always hides it: the giant hand's shaft goes down through there (assembly/hand).
+ */
+const LID = { h: [-0.7, -0.5], open: [-41, -18] };
+function openSlab(g: THREE.BufferGeometry) {
+  const idx = g.getIndex();
+  const P = g.getAttribute("position");
+  if (!idx) return g;
+  const lid = (i: number) => P.getY(i) > LID.h[0] && P.getY(i) < LID.h[1];
+  const names = Object.keys(g.attributes);
+  const extra: Record<string, number[]> = Object.fromEntries(names.map((n) => [n, []]));
+  const out: number[] = [];
+  let made = 0;
+  for (let i = 0; i < idx.count; i += 3) {
+    const t = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
+    const z = t.map((k) => P.getZ(k));
+    if (!t.every(lid) || Math.min(...z) >= LID.open[1] || Math.max(...z) <= LID.open[0]) {
+      out.push(...t);
+      continue;
+    }
+    // what is left of this triangle on either side of the gap
+    for (const [edge, side] of [[LID.open[0], -1], [LID.open[1], 1]]) {
+      const poly: number[][] = [];
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [t[k], t[(k + 1) % 3]];
+        const [da, db] = [(P.getZ(a) - edge) * side, (P.getZ(b) - edge) * side];
+        if (da >= 0) poly.push([a, a, 0]);
+        if (da * db < 0) poly.push([a, b, da / (da - db)]);
+      }
+      if (poly.length < 3) continue;
+      for (const [a, b, f] of poly)
+        for (const n of names) {
+          const A = g.getAttribute(n);
+          for (let c = 0; c < A.itemSize; c++) extra[n].push(A.getComponent(a, c) * (1 - f) + A.getComponent(b, c) * f);
+        }
+      for (let k = 2; k < poly.length; k++) out.push(P.count + made, P.count + made + k - 1, P.count + made + k);
+      made += poly.length;
+    }
+  }
+  if (!made) return g;
+  const to = new THREE.BufferGeometry();
+  for (const n of names) {
+    const A = g.getAttribute(n);
+    const all = new Float32Array((A.count + made) * A.itemSize);
+    for (let i = 0; i < A.count; i++) for (let c = 0; c < A.itemSize; c++) all[i * A.itemSize + c] = A.getComponent(i, c);
+    all.set(extra[n], A.count * A.itemSize);
+    to.setAttribute(n, new THREE.BufferAttribute(all, A.itemSize));
+  }
+  to.setIndex(out);
+  return to;
+}
+
+/**
  * Fan a flat module geometry onto the ring at s = 0. The bake turns the model 180 degrees
  * (kit frame: x_gltf = -x_blender), so s = -x puts Blender's +x along +s; that mirror
  * reverses the winding, so the triangles are flipped back.
  */
 function fan(src: THREE.BufferGeometry, local: THREE.Matrix4) {
-  const g = src.clone();
-  g.applyMatrix4(local);
+  const flat = src.clone();
+  flat.applyMatrix4(local);
+  const g = openSlab(flat);
   const pos = g.getAttribute("position") as THREE.BufferAttribute;
   const nor = g.getAttribute("normal") as THREE.BufferAttribute | undefined;
   for (let i = 0; i < pos.count; i++) {

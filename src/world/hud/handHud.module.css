@@ -1,0 +1,61 @@
+/* The giant hand's ride: the floor's name on the dark, and the way to skip ahead. */
+
+.floor {
+  position: absolute;
+  left: clamp(20px, 7vw, 112px);
+  bottom: clamp(120px, 24vh, 240px);
+  z-index: 4;
+  color: var(--c-ceramic);
+  animation: in 0.5s ease-out both;
+}
+
+.floor p {
+  margin: 0;
+}
+
+.level {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-sodium-amber, #ffb45a);
+}
+
+.name {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(36px, 7vw, 84px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  padding: 10px 0 14px;
+}
+
+.note {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: clamp(14px, 1.3vw, 17px);
+  opacity: 0.8;
+}
+
+.skip {
+  position: absolute;
+  left: clamp(16px, 3vw, 44px);
+  bottom: clamp(64px, 9vh, 88px);
+  z-index: 4;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floor {
+    animation: none;
+  }
+}

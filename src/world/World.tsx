@@ -28,11 +28,13 @@ import { ElevatorHud } from "./hud/ElevatorHud";
 import { PortalTower } from "./portal/PortalTower";
 import { PortalSummon } from "./portal/PortalSummon";
 import { PortalHud } from "./hud/PortalHud";
+import { HandHud } from "./hud/HandHud";
 import { SocialHud } from "./hud/SocialHud";
 import { SocialWorld } from "./social/SocialWorld";
 import { Veil } from "./hud/Veil";
 import { AudioRig } from "./audio/AudioRig";
 import { AssemblyLife } from "./assembly/AssemblyLife";
+import { GiantHand } from "./assembly/hand/GiantHand";
 import { DroneFlight } from "./drone/DroneFlight";
 import { DroneOsd } from "./drone/DroneOsd";
 import { Hud } from "./hud/Hud";
@@ -185,6 +187,9 @@ export default function World() {
           <CommsUplink reducedMotion={reducedMotion} />
         </Suspense>
         <Suspense fallback={null}>
+          <GiantHand reducedMotion={reducedMotion} />
+        </Suspense>
+        <Suspense fallback={null}>
           <TowerModels reducedMotion={reducedMotion} />
           <TetherRide reducedMotion={reducedMotion} />
         </Suspense>
@@ -213,6 +218,8 @@ export default function World() {
             <PortalHud />
             <SocialHud />
           </>
+        ) : mode === "hand" ? (
+          <HandHud />
         ) : (
           <>
             {!viewing && (
@@ -231,9 +238,10 @@ export default function World() {
             <CommsHud />
             <ElevatorHud aboard={false} />
             <PortalHud />
+            <HandHud />
           </>
         ))}
-      {loaded && mode !== "drone" && mode !== "elevator" && mode !== "portal" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
+      {loaded && mode !== "drone" && mode !== "elevator" && mode !== "portal" && mode !== "hand" && !veil && !viewing && <Hud reducedMotion={reducedMotion} />}
       <p className={styles.backend} aria-hidden="true">
         {backend} / {tier}
       </p>

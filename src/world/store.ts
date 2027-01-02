@@ -3,8 +3,8 @@ import { create } from "zustand";
 /** intro: arrival + hero; pilot: the visitor drives; tour: riding the Loop line;
  *  drone: flying the Drone Clinic's FPV quad (drone/); elevator: riding the Docking Hub's tether and
  *  driving its sky deck (elevator/); portal: the portal tower's summon cinematic, and later the trip
- *  through it (portal/). */
-export type Mode = "intro" | "pilot" | "tour" | "drone" | "elevator" | "portal";
+ *  through it (portal/); hand: carried down to the Robotics Lab and back (assembly/hand/). */
+export type Mode = "intro" | "pilot" | "tour" | "drone" | "elevator" | "portal" | "hand";
 export type Tier = "low" | "medium" | "high";
 export type Backend = "starting" | "webgpu" | "webgl2" | "failed";
 
